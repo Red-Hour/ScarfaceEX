@@ -20,8 +20,17 @@
 typedef void* CharacterObject;
 typedef void (__cdecl *Run_Script_Function)(const char*, int, int, int, int);
 typedef int (__thiscall *PlayAnimationFunc)(CharacterObject*, unsigned int*, int, int);
+typedef unsigned char (__fastcall *gameUpdateFunction)(void*, void*);
 
 //std::ofstream debugFile("ScarfaceEX_Debug.txt", std::ios::app);
+
+// File Detector for Conflicting Camera Function
+bool problematicOverridesExist(const char* fileName)
+{
+	DWORD ileNamef = GetFileAttributesA(fileName);
+	
+	return (ileNamef != INVALID_FILE_ATTRIBUTES) && !(ileNamef & FILE_ATTRIBUTE_DIRECTORY);
+}
 
 // Script Loader for Radical Entertainment Script Interpreter
 std::string Load_Script(const char* fileName)
@@ -129,7 +138,8 @@ struct Config
 		rightPeekShootKey,
 		copBribeKey,
 		gangBribeKey,
-		backupKey; 								 			   
+		backupKey,
+		hangOutKey; 								 			   
     
 	// Microsoft Xinput Controller Bindings
 	WORD frontButton, 
@@ -140,7 +150,8 @@ struct Config
 		 rightPeekShootButton,
 		 copBribeButton,
 		 gangBribeButton,
-		 backupButton;
+		 backupButton,
+		 hangOutButton;
 
 	// Direct-Input Controller Bindings
     int diFrontButton, 
@@ -151,7 +162,8 @@ struct Config
 		diRightPeekShootButton,
 		diCopBribeButton,
 		diGangBribeButton,
-		diBackupButton; 			   
+		diBackupButton,
+		diHangOutButton; 			   
 	
 	// Animation Names
     std::string frontAnimation, 
@@ -184,7 +196,8 @@ struct Config
 				steerReverseReload,
 				tMVehicleCarSeatPassReload,
 				boatSteerGenericReload,
-				passSitReload;
+				passSitReload,
+				hangOutAnimation;
     
 	// Press Mode \ Toggles
 	int pressMode,
@@ -192,8 +205,10 @@ struct Config
 		disableVehicleReloads,
 		disableVehicleTalking,
 		disableVehicleDamage,
-		disableDodgesAndPhoneCalls,
-		disableVehicleIdles;
+		disableDodgesAndEvades,
+		disablePhoneCalls,
+		disableVehicleIdles,
+		disableHangOuts;
 
 	// Multi-Press Timing Window \ Cooldown Between Dodges [Milliseconds]
     unsigned long pressWindow, 
@@ -291,6 +306,20 @@ unsigned int Hash(char* input)
 	while (*input);
     
 	return v4 | 0x80000000;
+}
+
+// CharacterObject::Current Locomotion Ring
+int Current_Locomotion_Ring(CharacterObject* character)
+{
+	__try
+	{
+		return (*(int*)((uintptr_t)character + 0x1B0 + 0xB0));
+	}
+	
+	__except(EXCEPTION_EXECUTE_HANDLER)
+	{
+		return -1;
+	}
 }
 
 // Characters' Weapon State Detector
@@ -471,7 +500,8 @@ struct DirectionalTrackers
 				 rightPeekShoot,
 				 copBribe,
 				 gangBribe,
-				 backup;
+				 backup,
+				 hangOut;
 } 
 g_Trackers;
 
@@ -492,18 +522,14 @@ Run_Script_Function Run_Script_Pointer = NULL;
 uintptr_t Run_Script_Address = 0;
 
 // Keyboard \ Mouse \ Microsoft Xinput Controller \ Direct-Input Controller States Tracker; Direct-Input Flag
-bool g_KeyboardState[9] = {false, false, false, false, false, false, false, false, false},
-	 g_ControllerState[9] = {false, false, false, false, false, false, false, false, false},
-	 g_DirectInputState[9] = {false, false, false, false, false, false, false, false, false}, 
+bool g_KeyboardState[10] = {false, false, false, false, false, false, false, false, false, false},
+	 g_ControllerState[10] = {false, false, false, false, false, false, false, false, false, false},
+	 g_DirectInputState[10] = {false, false, false, false, false, false, false, false, false, false}, 
 	 g_DirectInputEnabled = false;
 
 // DirectInput Globals
 LPDIRECTINPUT8 g_pDI = NULL;
 LPDIRECTINPUTDEVICE8 g_pJoystick = NULL;
-
-// Thread Control
-volatile bool g_Running = true;
-HANDLE g_InputThreadHandle = NULL;
 
 // First Person Camera Globals
 typedef void (__thiscall *SetPositionFunc)(void* camera, Vector* pos);
@@ -532,12 +558,13 @@ bool Initialise_Run_Script()
 // Run Script Wrapper
 void RunScript(const char* script)
 {
-    if (!script || !Run_Script_Pointer)
-			return;
-
     __try
     {
-        Run_Script_Pointer(script, 0, 0, 0, -1);
+        if (!script || !Run_Script_Pointer)
+			return;
+		
+		else
+			Run_Script_Pointer(script, 0, 0, 0, -1);
     }
 
     __except(EXCEPTION_EXECUTE_HANDLER)
@@ -889,26 +916,29 @@ void LoadConfig()
 	g_Config.copBribeKey = 'Y';
 	g_Config.gangBribeKey = 'U';
 	g_Config.backupKey = 'I';
+	g_Config.hangOutKey = 'O';
     
-    g_Config.frontButton = XINPUT_GAMEPAD_A;
-    g_Config.leftButton = XINPUT_GAMEPAD_B; 
-    g_Config.rightButton = XINPUT_GAMEPAD_X;
-	g_Config.backButton = XINPUT_GAMEPAD_Y;
-	g_Config.leftPeekShootButton = XINPUT_GAMEPAD_LEFT_SHOULDER;
-	g_Config.rightPeekShootButton = XINPUT_GAMEPAD_RIGHT_SHOULDER;
-	g_Config.copBribeButton = XINPUT_GAMEPAD_LEFT_THUMB;
-	g_Config.gangBribeButton = XINPUT_GAMEPAD_RIGHT_THUMB;
-	g_Config.backupButton = XINPUT_GAMEPAD_DPAD_UP;
+    g_Config.frontButton = XINPUT_GAMEPAD_Y;
+    g_Config.leftButton = XINPUT_GAMEPAD_X; 
+    g_Config.rightButton = XINPUT_GAMEPAD_START;
+	g_Config.backButton = XINPUT_GAMEPAD_RIGHT_THUMB;
+	g_Config.leftPeekShootButton = XINPUT_GAMEPAD_RIGHT_SHOULDER;
+	g_Config.rightPeekShootButton = XINPUT_GAMEPAD_LEFT_THUMB;
+	g_Config.copBribeButton = XINPUT_GAMEPAD_LEFT_SHOULDER;
+	g_Config.gangBribeButton = XINPUT_GAMEPAD_DPAD_UP;
+	g_Config.backupButton = XINPUT_GAMEPAD_DPAD_RIGHT;
+	g_Config.hangOutButton = XINPUT_GAMEPAD_DPAD_LEFT;
     
-    g_Config.diFrontButton = 0;
-    g_Config.diLeftButton = 1;
-    g_Config.diRightButton = 2;
-    g_Config.diBackButton = 3;
-    g_Config.diLeftPeekShootButton = 4;
-    g_Config.diRightPeekShootButton = 5;
-	g_Config.diCopBribeButton = 6;
-	g_Config.diGangBribeButton = 7;
-	g_Config.diBackupButton = 8;
+    g_Config.diFrontButton = 31;
+    g_Config.diLeftButton = 30;
+    g_Config.diRightButton = 29;
+    g_Config.diBackButton = 28;
+    g_Config.diLeftPeekShootButton = 27;
+    g_Config.diRightPeekShootButton = 26;
+	g_Config.diCopBribeButton = 25;
+	g_Config.diGangBribeButton = 24;
+	g_Config.diBackupButton = 23;
+	g_Config.diHangOutButton = 22;
     
     g_Config.frontAnimation = "GEN_Action_Evade_Dive_N";
     g_Config.leftAnimation = "Left_Dive_Dodge_Roll_West";
@@ -919,6 +949,7 @@ void LoadConfig()
 	g_Config.copBribeAnimation = "Cop_Bribe";
 	g_Config.gangBribeAnimation = "Gang_Bribe";
 	g_Config.backupAnimation = "Backup";
+	g_Config.hangOutAnimation = "Hang_Out";
 	
 	// Vehicles
 	g_Config.waterVehicleDriver = "Reset_Boat_Steer_Generic";
@@ -948,7 +979,9 @@ void LoadConfig()
 	g_Config.pressMode = 2;
     g_Config.pressWindow = 210;
     g_Config.cooldown = 753;
-	g_Config.disableDodgesAndPhoneCalls = 0;
+	g_Config.disableDodgesAndEvades = 0;
+	g_Config.disablePhoneCalls = 0;
+	g_Config.disableHangOuts = 0;
 	g_Config.disableEveryEnhancement = 0;
 	g_Config.disableVehicleDamage = 0;
 	g_Config.disableVehicleIdles = 0;
@@ -1099,6 +1132,7 @@ void LoadConfig()
 	{
         std::ofstream outFile(CONFIG_FILE);
 		outFile << "[Keyboard_Mouse_Controls]\n\n";
+		outFile << "Hang_Out_Key=O\n";
 		outFile << "Backup_Key=I\n";
 		outFile << "Cop_Bribe_Key=Y\n";
 		outFile << "Gang_Bribe_Key=U\n";
@@ -1109,26 +1143,29 @@ void LoadConfig()
 		outFile << "Left_Peek_Shoot_Key=Q\n";
 		outFile << "Right_Peek_Shoot_Key=E\n\n";
 		outFile << "[Xbox_Controller]\n\n";
-		outFile << "Backup_Button=UP\n";
-		outFile << "Cop_Bribe_Button=L3\n";
-		outFile << "Gang_Bribe_Button=R3\n";
-		outFile << "Front_Button=A\n";
-		outFile << "Left_Button=B\n";
-		outFile << "Right_Button=X\n";
-		outFile << "Back_Button=Y\n";
-		outFile << "Left_Peek_Shoot_Button=LB\n";
-		outFile << "Right_Peek_Shoot_Button=RB\n\n";
+		outFile << "Hang_Out_Button=LEFT\n";
+		outFile << "Backup_Button=RIGHT\n";
+		outFile << "Cop_Bribe_Button=LB\n";
+		outFile << "Gang_Bribe_Button=UP\n";
+		outFile << "Front_Button=Y\n";
+		outFile << "Left_Button=X\n";
+		outFile << "Right_Button=START\n";
+		outFile << "Back_Button=R3\n";
+		outFile << "Left_Peek_Shoot_Button=RB\n";
+		outFile << "Right_Peek_Shoot_Button=L3\n\n";
 		outFile << "[Direct_Input_Controller]\n\n";
-		outFile << "Front_Button=0\n";
-		outFile << "Left_Button=1\n";
-		outFile << "Right_Button=2\n";
-		outFile << "Back_Button=3\n";
-		outFile << "Left_Peek_Shoot_Button=4\n";
-		outFile << "Right_Peek_Shoot_Button=5\n";
-		outFile << "Cop_Bribe_Button=6\n";
-		outFile << "Gang_Bribe_Button=7\n";
-		outFile << "Backup_Button=8\n\n";
+		outFile << "Hang_Out_Button=22\n";
+		outFile << "Front_Button=31\n";
+		outFile << "Left_Button=30\n";
+		outFile << "Right_Button=29\n";
+		outFile << "Back_Button=28\n";
+		outFile << "Left_Peek_Shoot_Button=27\n";
+		outFile << "Right_Peek_Shoot_Button=26\n";
+		outFile << "Cop_Bribe_Button=25\n";
+		outFile << "Gang_Bribe_Button=24\n";
+		outFile << "Backup_Button=23\n\n";
 		outFile << "[Animations]\n\n";
+		outFile << "Hang_Out_Animation=Hang_Out\n";
 		outFile << "Backup_Animation=Backup\n";
 		outFile << "Cop_Bribe_Animation=Cop_Bribe\n";
 		outFile << "Gang_Bribe_Animation=Gang_Bribe\n";
@@ -1139,7 +1176,9 @@ void LoadConfig()
 		outFile << "Left_Peek_Shoot_Animation=Left_Peek_Shoot\n";
         outFile << "Right_Peek_Shoot_Animation=Right_Peek_Shoot\n\n";
 		outFile << "[Behavior]\n\n";
-		outFile << "Disable_Dodges_And_Phone_Calls=0\n";
+		outFile << "Disable_Dodges_And_Evades=0\n";
+		outFile << "Disable_Phone_Calls=0\n";
+		outFile << "Disable_Hang_Outs=0\n";
 		outFile << "Disable_Every_Enhancement=0\n";
 		outFile << "Disable_Vehicle_Reloads=0\n";
 		outFile << "Disable_Vehicle_Talking=0\n";
@@ -1209,7 +1248,10 @@ void LoadConfig()
 		// Inputs Parsing
         if (section == "Keyboard_Mouse_Controls") 
 		{
-            if (key == "Front_Key") 
+            if (key == "Hang_Out_Key")
+				g_Config.hangOutKey = ParseKey(value);
+			
+			if (key == "Front_Key") 
 				g_Config.frontKey = ParseKey(value);
             
 			if (key == "Left_Key") 
@@ -1239,7 +1281,10 @@ void LoadConfig()
         
 		if (section == "Xbox_Controller") 
 		{
-            if (key == "Front_Button") 
+            if (key == "Hang_Out_Button")
+				g_Config.hangOutButton = ParseButton(value);
+			
+			if (key == "Front_Button") 
 				g_Config.frontButton = ParseButton(value);
             
 			if (key == "Left_Button") 
@@ -1269,37 +1314,43 @@ void LoadConfig()
         
 		if (section == "Direct_Input_Controller") 
 		{
-            if (key == "Front_Button") 
-				g_Config.diFrontButton = ParseInt(value, 0);
+            if (key == "Hang_Out_Button")
+				g_Config.diHangOutButton = ParseInt(value, 22);
+			
+			if (key == "Front_Button") 
+				g_Config.diFrontButton = ParseInt(value, 31);
             
 			if (key == "Left_Button") 
-				g_Config.diLeftButton = ParseInt(value, 1);
+				g_Config.diLeftButton = ParseInt(value, 30);
             
 			if (key == "Right_Button") 
-				g_Config.diRightButton = ParseInt(value, 2);
+				g_Config.diRightButton = ParseInt(value, 29);
             
 			if (key == "Back_Button") 
-				g_Config.diBackButton = ParseInt(value, 3);
+				g_Config.diBackButton = ParseInt(value, 28);
             
 			if (key == "Left_Peek_Shoot_Button") 
-				g_Config.diLeftPeekShootButton = ParseInt(value, 4);
+				g_Config.diLeftPeekShootButton = ParseInt(value, 27);
             
 			if (key == "Right_Peek_Shoot_Button") 
-				g_Config.diRightPeekShootButton = ParseInt(value, 5);
+				g_Config.diRightPeekShootButton = ParseInt(value, 26);
             
 			if (key == "Cop_Bribe_Button") 
-				g_Config.diCopBribeButton = ParseInt(value, 6);
+				g_Config.diCopBribeButton = ParseInt(value, 25);
             
 			if (key == "Gang_Bribe_Button") 
-				g_Config.diGangBribeButton = ParseInt(value, 7);
+				g_Config.diGangBribeButton = ParseInt(value, 24);
             
 			if (key == "Backup_Button") 
-				g_Config.diBackupButton = ParseInt(value, 8);
+				g_Config.diBackupButton = ParseInt(value, 23);
         }
         
 		if (section == "Animations") 
 		{
-            if (key == "Front_Animation" && !value.empty()) 
+            if (key == "Hang_Out_Animation" && !value.empty()) 
+				g_Config.hangOutAnimation = value;
+			
+			if (key == "Front_Animation" && !value.empty()) 
 				g_Config.frontAnimation = value;
             
 			if (key == "Left_Animation" && !value.empty()) 
@@ -1329,8 +1380,14 @@ void LoadConfig()
 		
 		if (section == "Behavior") 
 		{
-            if (key == "Disable_Dodges_And_Phone_Calls")
-				g_Config.disableDodgesAndPhoneCalls = (ParseInt(value, 0) != 0);
+            if (key == "Disable_Dodges_And_Evades")
+				g_Config.disableDodgesAndEvades = (ParseInt(value, 0) != 0);
+			
+			if (key == "Disable_Hang_Outs")
+				g_Config.disableHangOuts = (ParseInt(value, 0) != 0);
+			
+			if (key == "Disable_Phone_Calls")
+				g_Config.disablePhoneCalls = (ParseInt(value, 0) != 0);
 			
 			if (key == "Disable_Every_Enhancement")
 				g_Config.disableEveryEnhancement = (ParseInt(value, 0) != 0);
@@ -2010,16 +2067,25 @@ int PlayAnimation(CharacterObject* player, const std::string& animName, int prio
 void Dodge(CharacterObject* player, const std::string& animName) 
 {
     bool ActionMap = Action_Map() || Is_Character_In_Boat(player) || Is_Character_In_Car(player),
-		 dodgesTriggerValid = (animName != "Cop_Bribe") && (animName != "Gang_Bribe") && (animName != "Backup"),
-		 copBribeTriggerValid = (animName == "Cop_Bribe"),
-		 gangBribeTriggerValid = (animName == "Gang_Bribe"),
-		 backupTriggerValid = (animName == "Backup");
-		 
+		 copBribeTriggerValid = (animName == "Cop_Bribe") && !g_Config.disablePhoneCalls,
+		 gangBribeTriggerValid = (animName == "Gang_Bribe") && !g_Config.disablePhoneCalls,
+		 backupTriggerValid = (animName == "Backup") && !g_Config.disablePhoneCalls, 
+		 hangOutTriggerValid = (animName == "Hang_Out") && !g_Config.disableHangOuts,
+		 dodgesTriggerValid = !copBribeTriggerValid && !gangBribeTriggerValid && !backupTriggerValid && !hangOutTriggerValid && !g_Config.disableDodgesAndEvades;
+
 	if (ActionMap)
 		return;
 	
 	if (dodgesTriggerValid)
-		PlayAnimation(player, animName, 67);
+	{
+		bool jumpHigher = (Current_Locomotion_Ring(player) > 2) && (animName == "GEN_Action_Evade_Dive_N");
+		
+		if (jumpHigher)
+			PlayAnimation(player, "Big_Jump", 67);
+		
+		else
+			PlayAnimation(player, animName, 67);
+	}
 	
 	if (copBribeTriggerValid)
 		RunScript("Phone_Calls_Cop_Bribe(); return;");
@@ -2029,6 +2095,9 @@ void Dodge(CharacterObject* player, const std::string& animName)
 	
 	if (backupTriggerValid)
 		RunScript("Phone_Calls_Backup(); return;");
+	
+	if (hangOutTriggerValid)
+		RunScript("Hang_Out(); return;");
 }
 
 // 1st Person Camera Triggers for Player Set Conditions
@@ -2164,6 +2233,7 @@ void CheckKeyboard(CharacterObject* player, unsigned long now)
     CheckKeyboardKey(player, g_Config.copBribeKey, 6, g_Trackers.copBribe, g_Config.copBribeAnimation, now);
     CheckKeyboardKey(player, g_Config.gangBribeKey, 7, g_Trackers.gangBribe, g_Config.gangBribeAnimation, now);
     CheckKeyboardKey(player, g_Config.backupKey, 8, g_Trackers.backup, g_Config.backupAnimation, now);
+    CheckKeyboardKey(player, g_Config.hangOutKey, 9, g_Trackers.hangOut, g_Config.hangOutAnimation, now);
 }
 
 void CheckControllerButton(CharacterObject* player, WORD buttons, WORD button, int index, PressTracker& tracker, const std::string& animation, unsigned long now) 
@@ -2210,6 +2280,7 @@ void CheckController(CharacterObject* player, unsigned long now)
     CheckControllerButton(player, buttons, g_Config.copBribeButton, 6, g_Trackers.copBribe, g_Config.copBribeAnimation, now);
     CheckControllerButton(player, buttons, g_Config.gangBribeButton, 7, g_Trackers.gangBribe, g_Config.gangBribeAnimation, now);
     CheckControllerButton(player, buttons, g_Config.backupButton, 8, g_Trackers.backup, g_Config.backupAnimation, now);
+    CheckControllerButton(player, buttons, g_Config.hangOutButton, 9, g_Trackers.hangOut, g_Config.hangOutAnimation, now);
 }
 
 //  Direct-Input Devices Enumeration
@@ -2364,6 +2435,7 @@ void CheckDirectInput(CharacterObject* player, unsigned long now)
     CheckDirectInputButton(player, js, g_Config.diCopBribeButton, 6, g_Trackers.copBribe, g_Config.copBribeAnimation, now);
     CheckDirectInputButton(player, js, g_Config.diGangBribeButton, 7, g_Trackers.gangBribe, g_Config.gangBribeAnimation, now);
     CheckDirectInputButton(player, js, g_Config.diBackupButton, 8, g_Trackers.backup, g_Config.backupAnimation, now);
+    CheckDirectInputButton(player, js, g_Config.diHangOutButton, 9, g_Trackers.hangOut, g_Config.hangOutAnimation, now);
 } 
 
 // Vehicles' Idles' Cancellation Input Detection
@@ -2990,7 +3062,7 @@ bool ScarfaceEX_Trigger_Valid(CharacterObject* p)
 		mainMenu = (currentX > -3500.0f) && (currentX < -3400.0f) && (currentY > 19.0f) && (currentY < 20.0f) && (currentZ > -1800.0f) && (currentZ < -1700.0f);
 		scarfaceEXTriggerValid = !Screen_Fx_Transition_Is_Blacked_Out() && !NIS_Is_Playing() && !HUD_Is_Game_Paused() && !Is_Teleporting() && !mainMenu;
 		scarfaceEXTriggerValid = !Is_Main_Character_Killed_Or_Flagged_For_On_Killed() && scarfaceEXTriggerValid;
-		externalScriptsInitialised = Initialise_Run_Script() && !NIS_Is_Playing() && !HUD_Is_Game_Paused() && !Is_Teleporting() && !External_Scripts_Initialised;
+		externalScriptsInitialised = !NIS_Is_Playing() && !HUD_Is_Game_Paused() && !Is_Teleporting() && !External_Scripts_Initialised && Initialise_Run_Script();
 		externalScriptsInitialised = !Screen_Fx_Transition_Is_Blacked_Out() && !Is_Main_Character_Killed_Or_Flagged_For_On_Killed() && externalScriptsInitialised;
 			 
 		if (externalScriptsInitialised)
@@ -3011,64 +3083,85 @@ bool ScarfaceEX_Trigger_Valid(CharacterObject* p)
 	return scarfaceEXTriggerValid;
 }
 
-// Main Input Monitoring Thread
-DWORD WINAPI InputThread(LPVOID lpParam) 
+// Main Modification Loop
+static void ScarfaceEX()
 {
-    InitDirectInput(); // Initialize DirectInput
+    static bool inputReady = false;
     
-    while (g_Running) 
-	{
-        Sleep(10);
-        
-		CharacterObject* p = GetPlayer();
-        
-        if (!p) 
-            continue;
-		
-        unsigned long now = GetTickCount();
-		bool Scarface_EX_Trigger_Valid = ScarfaceEX_Trigger_Valid(p);
-		
-		if (!Scarface_EX_Trigger_Valid)
-			continue;
-		
-		// Global Trackers
-		bool Dodges_Trigger_Valid = ((now - g_LastDodgeTime) >= g_Config.cooldown) && !g_Config.disableDodgesAndPhoneCalls,
-			 Extended_Features_Valid = External_Scripts_Initialised && ((GetTickCount() - extendedFeaturesTimer) >= 100),
-			 Vehicle_Reloads_Valid = External_Scripts_Initialised && ((GetTickCount() - vehicleReloadsTimer) >= 67) && !g_Config.disableVehicleReloads;
-			 
-		if (!g_Config.disableEveryEnhancement)
-		{
-			if (Dodges_Trigger_Valid) 
-			{
-				CheckKeyboard(p, now);
-				CheckController(p, now);
-				CheckDirectInput(p, now);
-			}
-			
-			if (Vehicle_Reloads_Valid)
-			{
-				vehicleReloadsTimer = GetTickCount();
-				
-				VehicleReloads(p);
-			}
-		}
-		
-		if (Extended_Features_Valid)
-		{
-			extendedFeaturesTimer = GetTickCount();
-			int npcCount = 0;
-			void** npcList = GetNPCList(&npcCount);
-			
-			if (!g_Config.disableEveryEnhancement && !g_Config.disableVehicleIdles)
-				CheckVehicleAnimation(p);
-			
-			Character_Object_Master_Tracker(npcList, npcCount);
-		}
-    } 
-	
-	CleanupDirectInput();
+	if (!inputReady) 
+	{ 
+		InitDirectInput(); 
+		inputReady = true; 
+	}
 
-    return 0;
+    CharacterObject* p = GetPlayer();
+    
+	if (!p || !ScarfaceEX_Trigger_Valid(p))
+        return;
+
+    unsigned long now = GetTickCount();
+
+    if (!g_Config.disableEveryEnhancement && ((now - g_LastDodgeTime) >= g_Config.cooldown))
+    {
+        CheckKeyboard(p, now);
+        CheckController(p, now);
+        CheckDirectInput(p, now);
+    }
+
+    if (!External_Scripts_Initialised)
+        return;
+
+    if (!g_Config.disableEveryEnhancement && !g_Config.disableVehicleReloads && ((now - vehicleReloadsTimer) >= 67))
+    {
+        vehicleReloadsTimer = now;
+        VehicleReloads(p);
+    }
+
+    if ((now - extendedFeaturesTimer) >= 100)
+    {
+        extendedFeaturesTimer = now;
+        int npcCount = 0;
+        void** npcList = GetNPCList(&npcCount);
+
+        if (!g_Config.disableEveryEnhancement && !g_Config.disableVehicleIdles)
+            CheckVehicleAnimation(p);
+
+        Character_Object_Master_Tracker(npcList, npcCount);
+    }
+}
+
+// Game Update Hooks
+static unsigned char __fastcall gameUpdateHooked(void* self, void* edx)
+{
+    unsigned char done = ((gameUpdateFunction)0x00437120)(self, edx);
+    
+	if (!done) 
+		ScarfaceEX();
+    
+	return done;
+}
+
+static bool ScarfaceEX_UpdateHook()
+{
+    for (uintptr_t a = 0x00401010; a < (0x00401010 + 367); a++)
+    {
+        if ((*(BYTE*)a != 0xE8) || ((a + 5 + *(int*)(a + 1)) != 0x00437120))
+            continue;
+
+        DWORD old;
+        
+		if (!VirtualProtect((void*)a, 5, PAGE_EXECUTE_READWRITE, &old))
+            return false;
+
+        *(int*)(a + 1) = (int)((uintptr_t)gameUpdateHooked - a - 5);
+		
+        VirtualProtect((void*)a, 5, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), (void*)a, 5);
+        
+		return true;
+    }
+    
+	return false;
 }
 
 // DLL Entry Point
@@ -3083,9 +3176,10 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
 
 		// Initialize Dodges & Evades system; First Person Camera system; Characters' Tracking System
 		bool dodgesOK = InitPlayerPointer() && InitPlayAnimation(),
-			 fpsOK = InitGetBonePosition() && InitCameraSetPosition(),
 			 npcOK = InitCVManager(), 
-			 scriptOK = Initialise_Run_Script();
+			 scriptOK = Initialise_Run_Script(),
+			 fpsOK = !problematicOverridesExist("Scarface.Refined.asi") && !problematicOverridesExist("ScarfaceHook.asi") && InitGetBonePosition() &&
+					 InitCameraSetPosition();
 
 		// Install Camera Hook If 1st Person System Initialized Successfully
 		if (fpsOK)
@@ -3093,23 +3187,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
 
 		// Start Input Thread If At Least 1 System Initialized
 		if (dodgesOK || fpsOK || npcOK || scriptOK)
-			g_InputThreadHandle = CreateThread(NULL, 0, InputThread, NULL, 0, NULL);
+			ScarfaceEX_UpdateHook();
     }
-    
-	if (reason == DLL_PROCESS_DETACH) 
-	{
-		// Signal Thread To Stop
-        g_Running = false;                                             
-        
-        // Wait For Thread To Finish
-        if (g_InputThreadHandle) 
-		{
-			// Wait Maximum 1 Second
-            WaitForSingleObject(g_InputThreadHandle, 1000);            
-			CloseHandle(g_InputThreadHandle);
-            g_InputThreadHandle = NULL;
-        }
-	}
     
 	return TRUE;
 }
