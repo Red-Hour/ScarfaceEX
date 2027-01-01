@@ -1,10 +1,43 @@
+$ScarfaceEX_SpeedRunning = "0";
+$ScarfaceEX_NoVehicleEjection = "0";
+$ScarfaceEX_NoNarratorDeathQuotes = "0";
+$ScarfaceEX_NoCharacterObjectExtension = "0";
+$ScarfaceEX_NoExtendedTonyQuotes = "0";
+$ScarfaceEX_NoHealthRecoveryStims = "0";
+$ScarfaceEX_NoChainsawReloads = "0";
+$ScarfaceEX_DefaultCombatTutorial = "0";
+$ScarfaceEX_DefaultCutscenes = "0";
+$ScarfaceEX_DisableEverything = "0";
+$ScarfaceEX_DisableEveryPhoneCalls = "0";
+$ScarfaceEX_DisableVehicleIdlesForPassengers = "0";
+$ScarfaceEX_DisableExtendedVehicularRadio = "0";
+$ScarfaceEX_DisableRealisticVehicularReloads = "0";
+$ScarfaceEX_DisableEjectedVehicleTracking = "0";
+$ScarfaceEX_DisableCollidingVehicleTracking = "0";
+$ScarfaceEX_DisableVehicularMassShooters = "0";
+$ScarfaceEX_DisableCivilianCops = "0";
+$ScarfaceEX_DisableCivilianMuggers = "0";
+$ScarfaceEX_DisableExtendedDialogues = "0";
+
 $blockVehicleShootingActionMap = "";
 $blockFrontManagerMissionSuccessfulActionMap = "";
+
+$civilianCopsIteration = "-1";
+$civilianCopsTimer = GetGameTime();
+$civilianCopsRequiredTime = stxidgjogdl("12357", "98640");
+$civilianCopsLastAntonioRaimundoMontanaLocation = IsTonyInMiami();
+$civilianMuggersIteration = "-1";
+$civilianMuggersTimer = GetGameTime();
+$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+$civilianMuggersAggressor = "";
+$civilianMuggersTarget = "";
 
 $extendedMissionQuotesDelay = stxidgjogdl("2357", "7531");
 $extendedMissionQuotesTimer = GetGameTime();
 $extendedVehicularRadioTimer = GetGameTime();
 $extendedVehicularRadioIteration = "-1";
+
+$hangingOutTimer = GetGameTime();
 
 $lastRageMode = -1;
 $lastRageModeTimer = GetGameTime();
@@ -12,6 +45,12 @@ $lastMainCharacterPackage = "";
 $lastHealth = -1;
 $lastX = -1;
 $lastZ = -1;
+
+$massShooterIteration = "-1";
+$massShooterAggressor = -1;
+$massShooterTarget = -1;
+$massShooterTimer = GetGameTime();
+$massShooterRequiredTime = stxidgjogdl("12357", "98640");
 
 $narratorTauntingDeathOfPlayer[0] = "-1";
 $narratorTauntingDeathOfPlayer[1] = "-1";
@@ -30,49 +69,31 @@ $T01QuoteTimer = -1;
 
 $wallCoverStateTracker = "-1";
 
-$ScarfaceEX_SpeedRunning = "0";
-$ScarfaceEX_NoVehicleEjection = "0";
-$ScarfaceEX_NoNarratorDeathQuotes = "0";
-$ScarfaceEX_DefaultRageMechanics = "0";
-$ScarfaceEX_NoExtendedTonyQuotes = "0";
-$ScarfaceEX_NoHealthRecoveryStims = "0";
-$ScarfaceEX_NoChainsawReloads = "0";
-$ScarfaceEX_DefaultCombatTutorial = "0";
-$ScarfaceEX_DefaultCutscenes = "0";
-$ScarfaceEX_DisableEverything = "0";
-$ScarfaceEX_DisableBriberyAndSupportPhoneCalls = "0";
-$ScarfaceEX_DisableVehicleIdles = "0";
-$ScarfaceEX_DisableExtendedVehicularRadio = "0";
-
 function ScarfaceEX()
 {
 	%refreshTimers = IsMainCharacterKilledOrFlaggedForOnKilled() || RageState.IsRageModeOn() || (GlobalSoundGetCurrentMs() != -1) || HUD_IsGamePaused();
 	
 	if ($gPauseCharacters || $gPauseVehicles || Is_gPauseGame() || %refreshTimers)
 	{
-		if (ScarfaceEX_Validity() && ($ScarfaceEX_NoVehicleEjection $= "0"))
-			for (%iterations = 0; %iterations < $GameGlobalVehicleSet.GetCount(); %iterations++)
-			{
-				%currentVehicleObject = $GameGlobalVehicleSet.GetObject(%iterations);
-				
-				if (%currentVehicleObject.isA("WheeledVehicleObject"))
-				{
-					%currentVehicleObject.lastVelocity = VectorMagnitude($GameGlobalVehicleSet.GetObject(%iterations).GetVelocity());
-					%currentVehicleObject.lastHealth = $GameGlobalVehicleSet.GetObject(%iterations).GetCurrentHealth();
-				}
-			}
-		
+		$civilianCopsTimer = GetGameTime();
 		$phoneCallValidityTimer = GetGameTime();
 		$extendedMissionQuotesTimer = GetGameTime();
+		$massShooterTimer = GetGameTime();
 		$T01Timer = GetGameTime();
+		$hangingOutTimer = GetGameTime();
+		$civilianMuggersTimer = GetGameTime();
 	}
 	
 	if (!ScarfaceEX_Validity())
 	{
+		$civilianCopsTimer = GetGameTime();
 		$phoneCallValidityTimer = GetGameTime();
 		$narratorTauntingDeathOfPlayer[2] = GetGameTime();
 		$extendedMissionQuotesTimer = GetGameTime();
+		$massShooterTimer = GetGameTime();
 		$T01Timer = GetGameTime();
+		$hangingOutTimer = GetGameTime();
+		$civilianMuggersTimer = GetGameTime();
 		$lastHealth = -1;
 		$lastX = -1;
 		$lastZ = -1;
@@ -102,14 +123,23 @@ function ScarfaceEX()
 		if ($ScarfaceEX_NoHealthRecoveryStims $= "0")
 			Health_Recovery();
 			
-		if ($ScarfaceEX_NoChainsawReloads $= "0")
-			Chainsaw_Pull_Cord();
+		if ($ScarfaceEX_NoCharacterObjectExtension $= "0")
+			Character_Object_Extended();
 
 		if ($ScarfaceEX_DefaultCombatTutorial $= "0")
 			T01_Extended();
 			
 		if ($ScarfaceEX_DisableExtendedVehicularRadio $= "0")
 			Extended_Vehicular_Radio();
+			
+		if ($ScarfaceEX_DisableVehicularMassShooters $= "0")
+			Vehicular_Mass_Shooters();
+			
+		if ($ScarfaceEX_DisableCivilianCops $= "0")
+			Civilian_Cops();
+			
+		if ($ScarfaceEX_DisableCivilianMuggers $= "0")
+			Civilian_Muggers();
 	}
 
 	Phone_Calls_Invalidity();
@@ -118,12 +148,1030 @@ function ScarfaceEX()
 	return;
 }
 
+function CharacterObject::Extended_Animation_States(%this, %animationType)
+{
+	if (%this.IsCharacterInBoat() || %this.IsCharacterInCar() || %this.IsCharacterInDangerousVehicleState() || %this.IsCharacterSeatedInVehicle())
+	{
+		if ((%this.HEALTH - 1) > 0)
+		{
+			%this.HEALTH = %this.HEALTH - 1;
+			%this.ApplyChanges();
+		}
+		
+		else
+		{
+			if (!%this.IsMainCharacter())
+				%this.SetAsTargetableByTheMainCharacter();
+				
+			%this.KillMe();
+		}
+	}
+	
+	else
+		switch$(%animationType)
+		{
+			case "Walking_Idles":
+			
+				%this.RequestAnimation("Walking_Idles");
+				
+			case "GEN_Loco_Flee_Run_Stumble":
+			
+				%this.RequestAnimation("GEN_Loco_Flee_Run_Stumble");
+				
+			case "Assassin_Driver_Enforcer_Walking_Idles":
+			
+				%this.RequestAnimation("Assassin_Driver_Enforcer_Walking_Idles");
+				
+			case "Standing_Idles":
+			
+				%this.RequestAnimation("Standing_Idles");
+		}
+	
+	return;
+}
+
+function CharacterObject::Jumping(%this, %jumpingType)
+{
+	%this.RequestVocal("jump_00", "normal_vocal");
+	
+	switch(%jumpingType)
+	{
+		case 0:
+	
+			%this.Position = VectorAdd(%this.Position, "0 1 0");
+			%this.ApplyChanges();
+			
+		case 1:
+	
+			%this.Position = VectorAdd(%this.Position, "0 1.2357 0");
+			%this.ApplyChanges();
+	}
+	
+	return;
+}
+
+function CharacterObject::Is_A_Valid_Muggable_Driver(%this)
+{
+	%notInActiveCombat = !(%this.collision_With_Another_Driver > 0) && !(%this.get_Back_To_Your_Vehicle > 0) &&
+						 !(%this.hanging_Out_With_Antonio_Raimundo_Montana > 0);
+
+	return %this.IsCharacterInCar() && %this.IsCharacterSeatedInVehicle() && !%this.IsCharacterInDangerousVehicleState() && %notInActiveCombat;
+}
+
+function CharacterObject::Is_A_Street_Fucker(%this)
+{
+	%template = %this.GetCharacterTemplateName();
+	%validity = !%this.IsMainCharacter() && !%this.GetVehicleID() && (%this != $massShooterAggressor) && (%this != $massShooterTarget);
+	%isAStreetFucker = (%template $= "CharTemp_Drunk01") || (%template $= "CharTemp_Drunk02") || (%template $= "CharTemp_HeShe") ||
+					   (%template $= "CharTemp_Hoe01") || (%template $= "CharTemp_Hoe01_Butch") || (%template $= "CharTemp_Hoe02") ||
+					   (%template $= "CharTemp_Hoe02_Butch") || (%template $= "CharTemp_Hoe03") || (%template $= "CharTemp_Pimp") ||
+					   (%template $= "CharTemp_Pimp02") || (%template $= "CharTemp_Refugee01") || (%template $= "CharTemp_Refugee02");
+
+	return %validity && !(%this.is_Escaping > 0) && %isAStreetFucker;
+}
+
+function Civilian_Muggers()
+{
+	switch$($civilianMuggersIteration)
+	{
+		case "4":
+		
+			%bothAreMissingOrDead = (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH) &&
+									(!FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH);
+
+			if (%bothAreMissingOrDead)
+			{
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			if (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH)
+			{
+				$civilianMuggersTarget.AlertStatus = "Panicking";
+				$civilianMuggersTarget.is_Escaping = 57;
+				%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+				%civilianMuggersTargetAICommandSequencer.Abort();
+				%civilianMuggersTargetAICommandSequencer.Begin("Escape");
+				%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersTargetAICommandSequencer.end();
+				%civilianMuggersTargetAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			if (!FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH)
+			{
+				$civilianMuggersAggressor.AlertStatus = "Panicking";
+				$civilianMuggersAggressor.is_Escaping = 47;
+				%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+				%civilianMuggersAggressorAICommandSequencer.Abort();
+				%civilianMuggersAggressorAICommandSequencer.Begin("Escape");
+				%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersAggressorAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersAggressorAICommandSequencer.end();
+				%civilianMuggersAggressorAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+		
+		case "3":
+			
+			if (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH)
+			{
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			%aRM = FindObject("MainCharacter");
+			
+			if (%aRM.GetCurrentDrawnWeapon())
+			{
+				$civilianMuggersAggressor.AlertStatus = "Panicking";
+				$civilianMuggersAggressor.is_Escaping = 57;
+				%civilianMuggersTargetAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+				%civilianMuggersTargetAICommandSequencer.Abort();
+				%civilianMuggersTargetAICommandSequencer.Begin("Escape");
+				%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersTargetAICommandSequencer.end();
+				%civilianMuggersTargetAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+		
+		case "2":
+			
+			if (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH)
+			{
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			%aRM = FindObject("MainCharacter");
+			
+			if (%aRM.IsCharacterSeatedInVehicle() && %aRM.IsCharacterInCar())
+				%targetVehicle = %aRM.GetVehicleID();
+				
+			else	
+				%targetVehicle = %aRM.GetLastVehicleID();
+			
+			%myVehicleIsTrashed = %targetVehicle && (!FindObject(%targetVehicle) || %targetVehicle.IsBurning() || %targetVehicle.IsInWater() ||
+								  !%targetVehicle.HasHealth());
+			
+			if (%aRM.GetCurrentDrawnWeapon() || %myVehicleIsTrashed)
+			{
+				$civilianMuggersTarget.AlertStatus = "Panicking";
+				$civilianMuggersTarget.is_Escaping = 57;
+				%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+				%civilianMuggersTargetAICommandSequencer.Abort();
+				%civilianMuggersTargetAICommandSequencer.Begin("Escape");
+				%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersTargetAICommandSequencer.end();
+				%civilianMuggersTargetAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			if (!%aRM.IsCharacterInCar() && !%aRM.IsCharacterSeatedInVehicle() && !%aRM.IsCharacterInDangerousVehicleState())
+			{
+				SetBlockingActionMap("1");
+				ScheduleAlways("1235", "SetBlockingActionMap", "0");
+				
+				%targetVehicle.SetLocked("1");
+				%aRM.RequestAnimation("Left_Dive_Dodge_Roll_West", "0");
+				$civilianMuggersAggressor.is_Escaping = 57;
+				%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+				%civilianMuggersAggressorAICommandSequencer.Abort();
+				%civilianMuggersAggressorAICommandSequencer.Begin("Steal");
+				%civilianMuggersAggressorAICommandSequencer.Cmd_EnterVehicle(%targetVehicle, "0");
+				%civilianMuggersAggressorAICommandSequencer.Wait_Completion(-1.0);
+				%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject(%aRM, "1", "2357");
+				%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersAggressorAICommandSequencer.end();
+				%civilianMuggersAggressorAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+		
+		case "1":
+		
+			%bothAreMissingOrDead = (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH) &&
+									(!FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH);
+
+			if (%bothAreMissingOrDead)
+			{
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			if (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH)
+			{
+				$civilianMuggersTarget.AlertStatus = "Panicking";
+				$civilianMuggersTarget.is_Escaping = 57;
+				%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+				%civilianMuggersTargetAICommandSequencer.Abort();
+				%civilianMuggersTargetAICommandSequencer.Begin("Escape");
+				%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersTargetAICommandSequencer.end();
+				%civilianMuggersTargetAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			if (!FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH)
+			{
+				$civilianMuggersAggressor.AlertStatus = "Panicking";
+				$civilianMuggersAggressor.is_Escaping = 47;
+				%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+				%civilianMuggersAggressorAICommandSequencer.Abort();
+				%civilianMuggersAggressorAICommandSequencer.Begin("Escape");
+				%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersAggressorAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersAggressorAICommandSequencer.end();
+				%civilianMuggersAggressorAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+		
+		case "0":
+		
+			%bothAreMissingOrDead = (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH) &&
+									(!FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH);
+
+			if (%bothAreMissingOrDead || (!FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH))
+			{
+				if (FindObject($civilianMuggersTarget).HEALTH)
+				{
+					$civilianMuggersTarget.AlertStatus = "Panicking";
+					$civilianMuggersTarget.is_Escaping = 57;
+					%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+					%civilianMuggersTargetAICommandSequencer.Abort();
+					%civilianMuggersTargetAICommandSequencer.Begin("React_To_The_Mugger");
+					%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+					%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+					%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+					%civilianMuggersTargetAICommandSequencer.end();
+					%civilianMuggersTargetAICommandSequencer.execute();
+				}
+				
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+		
+			if (!FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH)
+			{
+				$civilianMuggersAggressor.AlertStatus = "Panicking";
+				$civilianMuggersAggressor.is_Escaping = 47;
+				%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+				%civilianMuggersAggressorAICommandSequencer.Abort();
+				%civilianMuggersAggressorAICommandSequencer.Begin("Escape");
+				%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%civilianMuggersAggressorAICommandSequencer.Mod_CanUseVehicle();
+				%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+				%civilianMuggersAggressorAICommandSequencer.end();
+				%civilianMuggersAggressorAICommandSequencer.execute();
+				$civilianMuggersAggressor = "";
+				$civilianMuggersIteration = "-1";
+				$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+				$civilianMuggersTarget = "";
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			if (VectorDistance($civilianMuggersAggressor.Position, $civilianMuggersTarget.Position) < 12.357)
+			{
+				if ($civilianMuggersTarget.IsCharacterSeatedInVehicle() && !$civilianMuggersTarget.IsCharacterInDangerousVehicleState())
+				{
+					if ($civilianMuggersTarget.IsMainCharacter())
+					{
+						$civilianMuggersIteration = "2";
+						
+						return;
+					}
+					
+					if ($civilianMuggersTarget.Is_A_Valid_Muggable_Driver())
+					{
+						$civilianMuggersIteration = "1";
+						%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+						%civilianMuggersTargetAICommandSequencer.Abort();
+						%civilianMuggersTargetAICommandSequencer.Begin("React_To_The_Mugger");
+						
+						%randomisedVariable = stxidgjogdl("0", "2");
+						
+						switch(%randomisedVariable)
+						{
+							case 0:
+							
+								$civilianMuggersAggressor.AlertStatus = "Panicking";
+								$civilianMuggersAggressor.is_Escaping = 57;
+								%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+								%civilianMuggersAggressorAICommandSequencer.Abort();
+								%civilianMuggersAggressorAICommandSequencer.Begin("Escape");
+								%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject($civilianMuggersTarget, "1", "2357");
+								%civilianMuggersAggressorAICommandSequencer.Mod_CanUseVehicle();
+								%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+								%civilianMuggersAggressorAICommandSequencer.end();
+								%civilianMuggersAggressorAICommandSequencer.execute();
+								
+								if (!$civilianMuggersTarget.GetCurrentDrawnWeapon())
+									$civilianMuggersTarget.SwitchToWeaponType(Randomised_Weapon_Template());
+								
+								%civilianMuggersTargetAICommandSequencer.Cmd_Engage($civilianMuggersAggressor);
+								%civilianMuggersTargetAICommandSequencer.Mod_CanUse50Cal();
+								%civilianMuggersTargetAICommandSequencer.Mod_CanUseCover("1");
+								%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+								%civilianMuggersTargetAICommandSequencer.Mod_Shoot("1", "1");
+								%civilianMuggersTargetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+								
+							case 1:
+							
+								$civilianMuggersAggressor.AlertStatus = "Panicking";
+								$civilianMuggersAggressor.is_Escaping = 57;
+								%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+								%civilianMuggersAggressorAICommandSequencer.Abort();
+								%civilianMuggersAggressorAICommandSequencer.Begin("Escape");
+								%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject($civilianMuggersTarget, "1", "2357");
+								%civilianMuggersAggressorAICommandSequencer.Mod_CanUseVehicle();
+								%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+								%civilianMuggersAggressorAICommandSequencer.end();
+								%civilianMuggersAggressorAICommandSequencer.execute();
+								
+								$civilianMuggersTarget.AlertStatus = "Panicking";
+								$civilianMuggersTarget.is_Escaping = 57;
+								%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject($civilianMuggersAggressor, "1", "2357");
+								%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+								
+							case 2:
+							
+								$civilianMuggersAggressor.is_Escaping = 57;
+								%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+								%civilianMuggersAggressorAICommandSequencer.Abort();
+								%civilianMuggersAggressorAICommandSequencer.Begin("Steal");
+								%civilianMuggersAggressorAICommandSequencer.Cmd_EnterVehicle($civilianMuggersTarget.GetLastVehicleID(), "0");
+								%civilianMuggersAggressorAICommandSequencer.Wait_Completion(-1.0);
+								%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+								%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+								%civilianMuggersAggressorAICommandSequencer.end();
+								%civilianMuggersAggressorAICommandSequencer.execute();
+								
+								$civilianMuggersTarget.AlertStatus = "Panicking";
+								$civilianMuggersTarget.is_Escaping = 57;
+								$civilianMuggersTarget.GetVehicleID().SetLocked("1");
+								%civilianMuggersTargetAICommandSequencer.Cmd_ExitVehicle();
+								%civilianMuggersTargetAICommandSequencer.Wait_Completion(-1.0);
+								%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject($civilianMuggersAggressor, "1", "2357");
+						}
+						
+						%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+						%civilianMuggersTargetAICommandSequencer.end();
+						%civilianMuggersTargetAICommandSequencer.execute();
+						
+						return;
+					}
+				}
+				
+				if ($civilianMuggersTarget.IsMainCharacter())
+				{
+					$civilianMuggersIteration = "3";
+					
+					return;
+				}
+				
+				$civilianMuggersIteration = "4";
+			
+				%randomisedVariable = stxidgjogdl("0", "1");
+				
+				switch(%randomisedVariable)
+				{
+					case 0:
+					
+						%randomisedValue = stxidgjogdl("12", "27");
+						
+						$civilianMuggersTarget.AlertStatus = "Panicking";
+						%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+						%civilianMuggersTargetAICommandSequencer.Abort();
+						%civilianMuggersTargetAICommandSequencer.Begin("Surrender");
+						%civilianMuggersTargetAICommandSequencer.Mod_FaceObject($civilianMuggersAggressor);
+						%civilianMuggersTargetAICommandSequencer.Wait_FacingObject(-1.0, $civilianMuggersAggressor, %randomisedValue);
+						%civilianMuggersTargetAICommandSequencer.Cmd_FleeFromObject($civilianMuggersAggressor, "1", "2357");
+						%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+						%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+						%civilianMuggersTargetAICommandSequencer.end();
+						%civilianMuggersTargetAICommandSequencer.execute();
+						
+					case 1:
+								
+						if (!$civilianMuggersTarget.GetCurrentDrawnWeapon())
+							$civilianMuggersTarget.SwitchToWeaponType(Randomised_Weapon_Template());
+						
+						%civilianMuggersTargetAICommandSequencer = $civilianMuggersTarget.GetAICommandSequencer();
+						%civilianMuggersTargetAICommandSequencer.Abort();
+						%civilianMuggersTargetAICommandSequencer.Begin("Fight_Off");
+						%civilianMuggersTargetAICommandSequencer.Cmd_Engage($civilianMuggersAggressor);
+						%civilianMuggersTargetAICommandSequencer.Mod_CanUse50Cal();
+						%civilianMuggersTargetAICommandSequencer.Mod_CanUseCover("1");
+						%civilianMuggersTargetAICommandSequencer.Mod_CanUseVehicle();
+						%civilianMuggersTargetAICommandSequencer.Mod_Shoot("1", "1");
+						%civilianMuggersTargetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+						%civilianMuggersTargetAICommandSequencer.Wait_Indefinite();
+						%civilianMuggersTargetAICommandSequencer.end();
+						%civilianMuggersTargetAICommandSequencer.execute();
+						
+						$civilianMuggersAggressor.AlertStatus = "Panicking";
+						$civilianMuggersAggressor.is_Escaping = 57;
+						%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+						%civilianMuggersAggressorAICommandSequencer.Abort();
+						%civilianMuggersAggressorAICommandSequencer.Begin("Escape");
+						%civilianMuggersAggressorAICommandSequencer.Cmd_FleeFromObject($civilianMuggersTarget, "1", "2357");
+						%civilianMuggersAggressorAICommandSequencer.Mod_CanUseVehicle();
+						%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+						%civilianMuggersAggressorAICommandSequencer.end();
+						%civilianMuggersAggressorAICommandSequencer.execute();
+				}
+				
+				return;
+			}
+		
+		case "-1":
+		
+			if ((GetGameTime() - $civilianMuggersTimer) < $civilianMuggersRequiredTime)
+				return;
+				
+			if (MGM_GetMissionActive() || MGM_VisibilityIsFucked() || MGM_VisibilityIsRed() || IsMissionRunning() || (stxidgjogdl("2357", "7531") <= 6237))
+			{
+				$civilianMuggersTimer = GetGameTime();
+				
+				return;
+			}
+			
+			$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+			
+			if (!$civilianMuggersAggressor || !FindObject($civilianMuggersAggressor) || !FindObject($civilianMuggersAggressor).HEALTH)
+				for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+				{
+					%currentCharacter = $gCharacterSet.GetObject(%iterations);
+					%isAValidAggressor = %currentCharacter.Is_A_Street_Fucker() && %currentCharacter.Is_Of_The_Civilian_Class();
+					
+					if (%isAValidAggressor && !(%currentCharacter.collision_With_Another_Driver > 0) && !(%currentCharacter.get_Back_To_Your_Vehicle > 0))
+					{
+						$civilianMuggersAggressor = %currentCharacter;
+						
+						break;
+					}
+				}
+			
+			if (!$civilianMuggersTarget || !FindObject($civilianMuggersTarget) || !FindObject($civilianMuggersTarget).HEALTH)
+			{
+				if (!$civilianMuggersAggressor.RecognizesTony())
+				{
+					$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+					$civilianMuggersTimer = GetGameTime();
+								
+					if (!$civilianMuggersAggressor.GetCurrentDrawnWeapon())
+						$civilianMuggersAggressor.SwitchToWeaponType(Randomised_Weapon_Template());
+
+					$civilianMuggersIteration = "0";
+					$civilianMuggersTarget = FindObject("MainCharacter");
+					$civilianMuggersAggressor.target_Character = $civilianMuggersTarget;
+					$civilianMuggersTarget.target_Character = $civilianMuggersAggressor;
+					%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+					%civilianMuggersAggressorAICommandSequencer.Abort();
+					%civilianMuggersAggressorAICommandSequencer.Begin("Mug");
+					%civilianMuggersAggressorAICommandSequencer.Cmd_FollowActor($civilianMuggersTarget, 1.0, 2.0);
+					%civilianMuggersAggressorAICommandSequencer.Mod_FaceObject($civilianMuggersTarget);
+					%civilianMuggersAggressorAICommandSequencer.Mod_GunUp("1");
+					%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+					%civilianMuggersAggressorAICommandSequencer.end();
+					%civilianMuggersAggressorAICommandSequencer.execute();
+					
+					return;
+				}
+				
+				else
+					for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+					{
+						%targetCharacter = $gCharacterSet.GetObject(%iterations);
+						
+						if (%targetCharacter == $civilianMuggersAggressor)
+							continue;
+							
+						%thisFuckerCanBeMugged = %targetCharacter.Is_Of_The_Civilian_Class() && !(%targetCharacter.get_Back_To_Your_Vehicle > 0) &&
+												 !(%targetCharacter.collision_With_Another_Driver > 0);
+
+						if (%thisFuckerCanBeMugged && (%targetCharacter != $massShooterTarget) && (%targetCharacter != $massShooterAggressor))
+						{
+							$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+							$civilianMuggersTimer = GetGameTime();
+								
+							if (!$civilianMuggersAggressor.GetCurrentDrawnWeapon())
+								$civilianMuggersAggressor.SwitchToWeaponType(Randomised_Weapon_Template());
+
+							$civilianMuggersIteration = "0";
+							$civilianMuggersTarget = %targetCharacter;
+							$civilianMuggersAggressor.target_Character = $civilianMuggersTarget;
+							$civilianMuggersTarget.target_Character = $civilianMuggersAggressor;
+							%civilianMuggersAggressorAICommandSequencer = $civilianMuggersAggressor.GetAICommandSequencer();
+							%civilianMuggersAggressorAICommandSequencer.Abort();
+							%civilianMuggersAggressorAICommandSequencer.Begin("Mug");
+							%civilianMuggersAggressorAICommandSequencer.Cmd_FollowActor($civilianMuggersTarget, 1.0, 2.0);
+							%civilianMuggersAggressorAICommandSequencer.Mod_FaceObject($civilianMuggersTarget);
+							%civilianMuggersAggressorAICommandSequencer.Mod_GunUp("1");
+							%civilianMuggersAggressorAICommandSequencer.Wait_Indefinite();
+							%civilianMuggersAggressorAICommandSequencer.end();
+							%civilianMuggersAggressorAICommandSequencer.execute();
+							
+							return;
+						}
+					}
+			}
+				
+			$civilianMuggersAggressor = "";
+			$civilianMuggersTarget = "";
+			$civilianMuggersRequiredTime = stxidgjogdl("12357", "98640");
+			$civilianMuggersTimer = GetGameTime();
+			$civilianMuggersIteration = "-1";
+	}
+	
+	return;
+}
+
+function Civilian_Cops()
+{
+	switch$($civilianCopsIteration)
+	{
+		case "0":
+		
+			if (!IsTonyInMiami() && $civilianCopsLastAntonioRaimundoMontanaLocation)
+			{
+				Schedule("1", "deleteIfExists", "Miami_Emergency_Services");
+				Schedule("1", "deleteIfExists", "Miami_Emergency_Services_1");
+				
+				$civilianCopsIteration = "-1";
+			}
+			
+			if (IsTonyInMiami() && !$civilianCopsLastAntonioRaimundoMontanaLocation)
+			{
+				Schedule("1", "deleteIfExists", "Island_Emergency_Services");
+				
+				$civilianCopsIteration = "-1";
+			}
+		
+		case "-1":
+		
+			if ((GetGameTime() - $civilianCopsTimer) < $civilianCopsRequiredTime)
+				return;
+				
+			if (MGM_GetMissionActive() || MGM_VisibilityIsFucked() || MGM_VisibilityIsRed() || IsMissionRunning() || (stxidgjogdl("2357", "7531") <= 6237))
+			{
+				$civilianCopsTimer = GetGameTime();
+				
+				return;
+			}
+			
+			$civilianCopsIteration = "0";
+			$civilianCopsRequiredTime = stxidgjogdl("12357", "98640");
+			$civilianCopsLastAntonioRaimundoMontanaLocation = IsTonyInMiami();
+			
+			if ($civilianCopsLastAntonioRaimundoMontanaLocation)
+			{
+				%miamiEmergencyServices = new AmbientSpawnObject("Miami_Emergency_Services");
+				%miamiEmergencyServices.desiredSpawnCount = "6";
+				%miamiEmergencyServices.characterTemplate = "CharTemp_Miami_Cop01";
+				%miamiEmergencyServices.characterTemplate = "CharTemp_Miami_Cop02";
+				%miamiEmergencyServices.characterTemplate = "CharTemp_Miami_Cop03";
+				%miamiEmergencyServices.characterTemplate = "CharTemp_Miami_Cop04";
+				%miamiEmergencyServices.characterTemplate = "CharTemp_Miami_Cop05";
+				%miamiEmergencyServices.characterTemplate = "CharTemp_Miami_Cop06";
+				%miamiEmergencyServices.vehicleTemplate = "PoliceCarTemplate";
+				%miamiEmergencyServices.driverscriptclass = "Civilian";
+				%miamiEmergencyServices.spawnscriptclass = "Civilian";
+				%miamiEmergencyServices.drivername = "Miami_Emergency_Services_";
+				%miamiEmergencyServices.driverweapon = Randomised_Weapon_Template();
+				%miamiEmergencyServices.spawnname = "Miami_Emergency_Services_0";
+				%miamiEmergencyServices.useambientpriority = "1";
+				
+				%miamiEmergencyServices_ = new AmbientSpawnObject("Miami_Emergency_Services_1");
+				%miamiEmergencyServices_.desiredSpawnCount = "1";
+				%miamiEmergencyServices_.characterTemplate = "CharTemp_Dea_Undercover";
+				%miamiEmergencyServices_.characterTemplate = "CharTemp_Bullet_Proof";
+				%miamiEmergencyServices_.characterTemplate = "CharTemp_Vice_White";
+				%miamiEmergencyServices_.characterTemplate = "CharTemp_Vice_Black";
+				%miamiEmergencyServices_.vehicleTemplate = Randomised_Vehicle_Template();
+				%miamiEmergencyServices_.driverscriptclass = "Civilian";
+				%miamiEmergencyServices_.spawnscriptclass = "Civilian";
+				%miamiEmergencyServices_.drivername = "Miami_Emergency_Services_2";
+				%miamiEmergencyServices_.driverweapon = Randomised_Weapon_Template();
+				%miamiEmergencyServices_.spawnname = "Miami_Emergency_Services_3";
+				%miamiEmergencyServices_.useambientpriority = "1";
+			}
+			
+			else
+			{
+				%islandEmergencyPackages = new AmbientSpawnObject("Island_Emergency_Services");
+				%islandEmergencyPackages.desiredSpawnCount = "1";
+				%islandEmergencyPackages.characterTemplate = "CharTemp_Island_Cop01";
+				%islandEmergencyPackages.characterTemplate = "CharTemp_Island_Cop02";
+				%islandEmergencyPackages.vehicleTemplate = Randomised_Vehicle_Template();
+				%islandEmergencyPackages.driverscriptclass = "Civilian";
+				%islandEmergencyPackages.spawnscriptclass = "Civilian";
+				%islandEmergencyPackages.drivername = "Island_Emergency_Services_";
+				%islandEmergencyPackages.driverweapon = Randomised_Weapon_Template();
+				%islandEmergencyPackages.spawnname = "Island_Emergency_Services_0";
+				%islandEmergencyPackages.useambientpriority = "1";
+			}
+	}
+	
+	return;
+}
+
+function CharacterObject::Hanging_Out(%this)
+{
+	switch(%this.hanging_Out_With_Antonio_Raimundo_Montana)
+	{
+		case 47:
+		
+			%target = FindObject(%this.target_Character);
+			%targetIsDeadOrMissing = !%target || !%target.HEALTH;
+			
+			if (%targetIsDeadOrMissing)
+			{
+				%this.hanging_Out_With_Antonio_Raimundo_Montana = 57;
+				%this.RemoveWeaponFromInventory(%this.GetCurrentDrawnWeapon());
+				%this.target_Character = "";
+				%targetAICommandSequencer = %this.GetAICommandSequencer();
+				%targetAICommandSequencer.Abort();
+				%targetAICommandSequencer.Begin("Follow_Antonio_Raimundo_Montana");
+				%targetAICommandSequencer.Cmd_FollowActor(FindObject("MainCharacter"), 1.0, 3.0);
+				%targetAICommandSequencer.Mod_CanUseVehicle();
+				%targetAICommandSequencer.Mod_Shoot("1", "1");
+				%targetAICommandSequencer.Mod_CanUse50Cal();
+				%targetAICommandSequencer.Mod_CanUseCover("1");
+				%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+				%targetAICommandSequencer.end();
+				%targetAICommandSequencer.execute();
+			}
+		
+		case 67:
+		
+			if ((GetGameTime() - $hangingOutTimer) < 777)
+				return;
+				
+			else
+			{
+				if (!%this.RecognizesTony())
+				{
+					%this.hanging_Out_With_Antonio_Raimundo_Montana = -1;
+					%currentSample = Randomised_Samples(2);
+			
+					if (%this.HasSample(%currentSample))
+						%this.RequestVocal(%currentSample, "normal_vocal");
+				}
+				
+				else
+				{
+					%this.hanging_Out_With_Antonio_Raimundo_Montana = 57;
+					%currentSample = Randomised_Samples(1);
+			
+					if (%this.HasSample(%currentSample))
+						%this.RequestVocal(%currentSample, "normal_vocal");
+
+					%targetAICommandSequencer = %this.GetAICommandSequencer();
+					%targetAICommandSequencer.Abort();
+					%targetAICommandSequencer.Begin("Follow_Antonio_Raimundo_Montana");
+					%targetAICommandSequencer.Cmd_FollowActor(FindObject("MainCharacter"), 1.0, 3.0);
+					%targetAICommandSequencer.Mod_CanUseVehicle();
+					%targetAICommandSequencer.Mod_Shoot("1", "1");
+					%targetAICommandSequencer.Mod_CanUse50Cal();
+					%targetAICommandSequencer.Mod_CanUseCover("1");
+					%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+					%targetAICommandSequencer.end();
+					%targetAICommandSequencer.execute();
+				}
+			}
+	}
+	
+	return;
+}
+
+function Hang_Out()
+{
+	for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+	{
+		%targetCharacter = $gCharacterSet.GetObject(%iterations);
+		%isInvalid = (%targetCharacter == $massShooterAggressor) || (%targetCharacter == $massShooterTarget) || %targetCharacter.IsMainCharacter() ||
+					 %targetCharacter.Is_Of_The_Emergency_Class() || %targetCharacter.Is_Of_The_Enemy_Class() || %targetCharacter.Is_Of_The_Hench_Man_Class() ||
+					 (%targetCharacter.get_Back_To_Your_Vehicle > 0) || (%targetCharacter.collision_With_Another_Driver > 0) ||
+					 %targetCharacter.GetAnimationRequestID() || (%targetCharacter == $civilianMuggersAggressor) || (%targetCharacter == $civilianMuggersTarget);
+
+		if (%isInvalid)
+			continue;
+
+		if (%targetCharacter.Is_Of_The_Civilian_Class() && (VectorDistance(%targetCharacter.Position, FindObject("MainCharacter").Position) <= 2.3571))
+		{
+			%targetCharacter.hanging_Out_With_Antonio_Raimundo_Montana = 67;
+			$hangingOutTimer = GetGameTime();
+			%mainCharacter = FindObject("MainCharacter");
+			
+			if (%targetCharacter.isFemale())
+				%mainCharacter.RequestVocal("genfemale_00", "normal_vocal");
+				
+			else
+				%mainCharacter.RequestVocal("genmale_friend_00", "normal_vocal");
+				
+			%mainCharacter.RequestAnimation("taunt", "0");
+			
+			return;
+		}
+	}
+	
+	return;
+}
+
+function CharacterObject::Refill_My_Ammo(%this)
+{
+	%isValidForWeaponReloading = !%this.IsMainCharacter() && !%this.GetCurrentDrawnWeapon().GetClipAmmoCount() && !%this.stxbkjpcfjp("WeaponTemplateChainsaw") &&
+								 !%this.stxbkjpcfjp("WeaponTemplateMachete") && !%this.stxbkjpcfjp("WeaponTemplateMetalPipe") && %this.GetCurrentDrawnWeapon() &&
+								 ((%this.civilian_Cop_Iteration > 0) || (%this.hanging_Out_With_Antonio_Raimundo_Montana > 0) ||
+								 (%this == $massShooterAggressor) || (%this == $massShooterTarget) || (%this.collision_With_Another_Driver > 0) ||
+								 (%this == $civilianMuggersTarget));
+
+	if (%isValidForWeaponReloading)
+		%this.GetCurrentDrawnWeapon().SetTotalAmmoCount(999);
+	
+	return;
+}
+
+function Vehicular_Mass_Shooters()
+{
+	switch$($massShooterIteration)
+	{
+		case "0":
+		
+			%bothAreMissing = (!FindObject($massShooterAggressor) || !FindObject($massShooterAggressor).HEALTH) && (!FindObject($massShooterTarget) ||
+							  !FindObject($massShooterTarget).HEALTH);
+							  
+			if (%bothAreMissing)
+			{
+				$massShooterAggressor = -1;
+				$massShooterTarget = -1;
+				$massShooterIteration = "-1";
+				$massShooterTimer = GetGameTime();
+				$massShooterRequiredTime = stxidgjogdl("12357", "98640");
+				
+				return;
+			}
+		
+			if (!FindObject($massShooterAggressor) || !FindObject($massShooterAggressor).HEALTH)
+			{
+				%massShooterTargetAICommandSequencer = $massShooterTarget.GetAICommandSequencer();
+				%massShooterTargetAICommandSequencer.Abort();
+				%massShooterTargetAICommandSequencer.Begin("Flee_From_Main_Character");
+				%massShooterTargetAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%massShooterTargetAICommandSequencer.Mod_CanUseVehicle();
+				%massShooterTargetAICommandSequencer.Wait_Indefinite();
+				%massShooterTargetAICommandSequencer.end();
+				%massShooterTargetAICommandSequencer.execute();
+				$massShooterAggressor = -1;
+				$massShooterTarget = -1;
+				$massShooterIteration = "-1";
+				$massShooterTimer = GetGameTime();
+				$massShooterRequiredTime = stxidgjogdl("12357", "98640");
+				
+				return;
+			}
+			
+			if (!FindObject($massShooterTarget) || !FindObject($massShooterTarget).HEALTH)
+			{
+				if (($gCharacterSet.GetCount() > 2) && !(IsMissionRunning() || MGM_GetMissionActive() || MGM_VisibilityIsFucked() || MGM_VisibilityIsRed()))
+					for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+					{
+						$massShooterTarget = -1;
+						%targetCharacter = $gCharacterSet.GetObject(%iterations);
+						%validTarget = (%targetCharacter.get_Back_To_Your_Vehicle == -1) && (%targetCharacter.collision_With_Another_Driver == -1);
+						
+						if (!%targetCharacter.IsMainCharacter() && (%targetCharacter != $massShooterAggressor) && %validTarget)
+						{
+							$massShooterTarget = %targetCharacter;
+							$massShooterAggressor.target_Character = $massShooterTarget;
+							$massShooterTarget.target_Character = $massShooterAggressor;
+							$massShooterTimer = GetGameTime();
+							$massShooterRequiredTime = stxidgjogdl("12357", "98640");
+							%massShooterAggressorAICommandSequencer = $massShooterAggressor.GetAICommandSequencer();
+							%massShooterAggressorAICommandSequencer.Abort();
+							%massShooterAggressorAICommandSequencer.Begin("Engage_With_Target_Character");
+							%massShooterAggressorAICommandSequencer.Cmd_Engage($massShooterTarget);
+							%massShooterAggressorAICommandSequencer.Mod_CanUseVehicle();
+							%massShooterAggressorAICommandSequencer.Mod_CanUse50Cal();
+							%massShooterAggressorAICommandSequencer.Mod_CanUseCover("1");
+							%massShooterAggressorAICommandSequencer.Mod_Shoot("1", "1");
+							%massShooterAggressorAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+							%massShooterAggressorAICommandSequencer.Wait_Indefinite();
+							%massShooterAggressorAICommandSequencer.end();
+							%massShooterAggressorAICommandSequencer.execute();
+							
+							if ((stxidgjogdl("2357", "7531") > 6237) && (%targetCharacter.Is_Of_The_Civilian_Class()))
+							{
+								%massShooterTargetAICommandSequencer = $massShooterTarget.GetAICommandSequencer();
+								%massShooterTargetAICommandSequencer.Abort();
+								%massShooterTargetAICommandSequencer.Begin("Engage_With_Aggressor_Character");
+								%massShooterTargetAICommandSequencer.Cmd_Engage($massShooterAggressor);
+								%massShooterTargetAICommandSequencer.Mod_CanUseVehicle();
+								%massShooterTargetAICommandSequencer.Mod_CanUse50Cal();
+								%massShooterTargetAICommandSequencer.Mod_CanUseCover("1");
+								%massShooterTargetAICommandSequencer.Mod_Shoot("1", "1");
+								%massShooterTargetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+								%massShooterTargetAICommandSequencer.Wait_Indefinite();
+								%massShooterTargetAICommandSequencer.end();
+								%massShooterTargetAICommandSequencer.execute();
+								
+								if (!$massShooterTarget.GetCurrentDrawnWeapon())
+									$massShooterTarget.SwitchToWeaponType(Randomised_Weapon_Template());
+							}
+							
+							return;
+						}
+					}
+					
+				%massShooterAggressorAICommandSequencer = $massShooterAggressor.GetAICommandSequencer();
+				%massShooterAggressorAICommandSequencer.Abort();
+				%massShooterAggressorAICommandSequencer.Begin("Flee_From_Main_Character");
+				%massShooterAggressorAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%massShooterAggressorAICommandSequencer.Mod_CanUseVehicle();
+				%massShooterAggressorAICommandSequencer.Wait_Indefinite();
+				%massShooterAggressorAICommandSequencer.end();
+				%massShooterAggressorAICommandSequencer.execute();
+				$massShooterAggressor.is_Escaping = 67;
+				$massShooterAggressor = -1;
+				$massShooterTarget = -1;
+				$massShooterIteration = "-1";
+				$massShooterTimer = GetGameTime();
+				$massShooterRequiredTime = stxidgjogdl("12357", "98640");
+			}
+		
+		case "-1":
+		
+			if ((GetGameTime() - $massShooterTimer) < $massShooterRequiredTime)
+				return;
+				
+			if (IsMissionRunning() || MGM_GetMissionActive() || MGM_VisibilityIsFucked() || MGM_VisibilityIsRed() || (stxidgjogdl("2357", "7531") <= 6237))
+			{
+				$massShooterTimer = GetGameTime();
+				
+				return;
+			}
+			
+			$massShooterRequiredTime = stxidgjogdl("12357", "98640");
+			
+			if (($massShooterAggressor == -1) || !FindObject($massShooterAggressor) || !FindObject($massShooterAggressor).HEALTH)
+				for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+				{
+					$massShooterAggressor = -1;
+					%aggressorCharacter = $gCharacterSet.GetObject(%iterations);
+					%validAggressor = %aggressorCharacter.collision_With_Another_Driver == -1;
+
+					if (%validAggressor && %aggressorCharacter.Is_Of_The_Civilian_Class() && (%aggressorCharacter.get_Back_To_Your_Vehicle == -1))
+					{
+						$massShooterAggressor = %aggressorCharacter;
+						$massShooterAggressor.SetAsTargetableByTheMainCharacter();
+						
+						break;
+					}
+				}
+			
+			if (($massShooterTarget == -1) || !FindObject($massShooterTarget) || !FindObject($massShooterTarget).HEALTH)
+				for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+				{
+					$massShooterTarget = -1;
+					%targetCharacter = $gCharacterSet.GetObject(%iterations);
+					%validTarget = (%targetCharacter.get_Back_To_Your_Vehicle == -1) && (%targetCharacter.collision_With_Another_Driver == -1);
+					
+					if (!%targetCharacter.IsMainCharacter() && (%targetCharacter != $massShooterAggressor) && %validTarget)
+					{
+						$massShooterTarget = %targetCharacter;
+						$massShooterAggressor.target_Character = $massShooterTarget;
+						$massShooterTarget.target_Character = $massShooterAggressor;
+						%massShooterAggressorAICommandSequencer = $massShooterAggressor.GetAICommandSequencer();
+						%massShooterAggressorAICommandSequencer.Abort();
+						%massShooterAggressorAICommandSequencer.Begin("Engage_With_Target_Character");
+						%massShooterAggressorAICommandSequencer.Cmd_Engage($massShooterTarget);
+						%massShooterAggressorAICommandSequencer.Mod_CanUseVehicle();
+						%massShooterAggressorAICommandSequencer.Mod_CanUse50Cal();
+						%massShooterAggressorAICommandSequencer.Mod_CanUseCover("1");
+						%massShooterAggressorAICommandSequencer.Mod_Shoot("1", "1");
+						%massShooterAggressorAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+						%massShooterAggressorAICommandSequencer.Wait_Indefinite();
+						%massShooterAggressorAICommandSequencer.end();
+						%massShooterAggressorAICommandSequencer.execute();
+						
+						if (!$massShooterAggressor.GetCurrentDrawnWeapon())
+							$massShooterAggressor.SwitchToWeaponType(Randomised_Weapon_Template());
+						
+						if ((stxidgjogdl("2357", "7531") > 6237) && %targetCharacter.Is_Of_The_Civilian_Class())
+						{
+							%massShooterTargetAICommandSequencer = $massShooterTarget.GetAICommandSequencer();
+							%massShooterTargetAICommandSequencer.Abort();
+							%massShooterTargetAICommandSequencer.Begin("Engage_With_Aggressor_Character");
+							%massShooterTargetAICommandSequencer.Cmd_Engage($massShooterAggressor);
+							%massShooterTargetAICommandSequencer.Mod_CanUseVehicle();
+							%massShooterTargetAICommandSequencer.Mod_CanUse50Cal();
+							%massShooterTargetAICommandSequencer.Mod_CanUseCover("1");
+							%massShooterTargetAICommandSequencer.Mod_Shoot("1", "1");
+							%massShooterTargetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+							%massShooterTargetAICommandSequencer.Wait_Indefinite();
+							%massShooterTargetAICommandSequencer.end();
+							%massShooterTargetAICommandSequencer.execute();
+							
+							if (!$massShooterTarget.GetCurrentDrawnWeapon())
+								$massShooterTarget.SwitchToWeaponType(Randomised_Weapon_Template());
+						}
+								
+						$massShooterIteration = "0";
+						
+						break;
+					}
+				}
+	}
+	
+	return;
+}
+
 function Extended_Vehicular_Radio()
 {
+	%extendedVehicleRadioInvalid = MGM_GetMissionActive() || IsMissionRunning() || MGM_GetVisibilityPoints() || MGM_VisibilityIsFucked() || MGM_VisibilityIsRed();
 	%constraints = FindObject("MainCharacter").IsCharacterInDangerousVehicleState() || (!FindObject("MainCharacter").IsCharacterInBoat() && 
 				   !FindObject("MainCharacter").IsCharacterInCar() && !FindObject("MainCharacter").IsCharacterSeatedInVehicle());
 				   
-	if (%constraints || MGM_GetMissionActive() || IsMissionRunning() || MGM_GetVisibilityPoints() || MGM_VisibilityIsFucked() || MGM_VisibilityIsRed())
+	if (%constraints || %extendedVehicleRadioInvalid)
 	{
 		$extendedVehicularRadioIteration = "-1";
 		$extendedVehicularRadioTimer = GetGameTime();
@@ -135,7 +1183,7 @@ function Extended_Vehicular_Radio()
 	if (%constraint)
 		$extendedVehicularRadioIteration = "0";
 		
-	if (($extendedVehicularRadioIteration $= "0") && ((GetGameTime() - $extendedVehicularRadioTimer) > 7532))
+	if (($extendedVehicularRadioIteration $= "0") && ((GetGameTime() - $extendedVehicularRadioTimer) > 12357))
 	{
 		$extendedVehicularRadioIteration = "1";
 		
@@ -149,7 +1197,7 @@ function CharacterObject::Vehicle_Idles_Tracker(%this)
 {
 	if (%this.IsCharacterInCar())
 	{
-		if ($ScarfaceEX_DisableVehicleIdles !$= "0")
+		if ($ScarfaceEX_DisableVehicleIdlesForPassengers !$= "0")
 			%this.RequestAnimation("TM_Vehicle_Car_Seat_Pass_", "0");
 			
 		else
@@ -158,7 +1206,7 @@ function CharacterObject::Vehicle_Idles_Tracker(%this)
 	
 	if (%this.IsCharacterInBoat())
 	{
-		if ($ScarfaceEX_DisableVehicleIdles !$= "0")
+		if ($ScarfaceEX_DisableVehicleIdlesForPassengers !$= "0")
 			%this.RequestAnimation("Pass_Sit", "0");
 			
 		else
@@ -168,19 +1216,1358 @@ function CharacterObject::Vehicle_Idles_Tracker(%this)
 	return;
 }
 
-function Chainsaw_Pull_Cord()
+function CharacterObject::Ejected_Vehicle_Tracker(%this)
+{
+	%switchingConstraint = %this.get_Back_To_Your_Vehicle;
+	%ejectedVehicle = %this.GetLastVehicleID();
+	%insideAVehicle = %this.IsCharacterInCar() && %this.IsCharacterSeatedInVehicle() && !%this.IsCharacterInDangerousVehicleState();
+	%invalidVehicle = !FindObject(%ejectedVehicle) || %ejectedVehicle.IsBurning() || %ejectedVehicle.IsInWater() || !%ejectedVehicle.HasHealth();
+			
+	if ((($ScarfaceEX_DisableEjectedVehicleTracking !$= "0") || %insideAVehicle || %invalidVehicle) && (%switchingConstraint > 0))
+	{
+		%this.get_Back_To_Your_Vehicle = -1;
+		
+		if (FindObject(%this.target_Character) && %this.target_Character.HEALTH)
+		{
+			if (%this.target_Character.IsMainCharacter() || %this.target_Character.Is_Of_The_Hench_Man_Class())
+			{
+				if (!%this.RecognizesTony())
+				{
+					if (%this.GetCurrentDrawnWeapon())
+						%this.SetAsTargetableByTheMainCharacter();
+					
+					%currentAICommandSequencer = %this.GetAICommandSequencer();
+					%currentAICommandSequencer.Abort();
+					%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+					%currentAICommandSequencer.Cmd_Engage(FindObject("MainCharacter"));
+					%currentAICommandSequencer.Mod_CanUseVehicle();
+					%currentAICommandSequencer.Mod_CanUse50Cal();
+					%currentAICommandSequencer.Mod_CanUseCover("1");
+					%currentAICommandSequencer.Mod_Shoot("1", "1");
+					%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+					%currentAICommandSequencer.Wait_Indefinite();
+					%currentAICommandSequencer.end();
+					%currentAICommandSequencer.execute();
+				}
+				
+				else
+				{
+					if (%this.Is_Of_The_Emergency_Class())
+						%this.GetVehicleID().SetSirenEnabled("0");
+					
+					%currentAICommandSequencer = %this.GetAICommandSequencer();
+					%currentAICommandSequencer.Abort();
+					%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+					%currentAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+					%currentAICommandSequencer.Mod_CanUseVehicle();
+					%currentAICommandSequencer.Wait_Indefinite();
+					%currentAICommandSequencer.end();
+					%currentAICommandSequencer.execute();
+				}
+			}
+			
+			else
+			{
+				if (%this.Is_Of_The_Enemy_Class() || %this.Is_Of_The_Emergency_Class())
+				{
+					%invalidWeapons = %this.stxbkjpcfjp("WeaponTemplateChainsaw") || %this.stxbkjpcfjp("WeaponTemplateMachete");
+					
+					if (!%this.GetCurrentDrawnWeapon() || %invalidWeapons || %this.stxbkjpcfjp("WeaponTemplateMetalPipe"))
+						%this.SwitchToWeaponType(Randomised_Weapon_Template());
+					
+					%currentAICommandSequencer = %this.GetAICommandSequencer();
+					%currentAICommandSequencer.Abort();
+					%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+					%currentAICommandSequencer.Cmd_Engage(%this.target_Character);
+					%currentAICommandSequencer.Mod_CanUseVehicle();
+					%currentAICommandSequencer.Mod_CanUse50Cal();
+					%currentAICommandSequencer.Mod_CanUseCover("1");
+					%currentAICommandSequencer.Mod_Shoot("1", "1");
+					%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+					%currentAICommandSequencer.Wait_Indefinite();
+					%currentAICommandSequencer.end();
+					%currentAICommandSequencer.execute();
+				}
+				
+				else
+					if (%this.Is_Of_The_Civilian_Class())
+					{
+						if ((!%this.GetCurrentDrawnWeapon() && !%this.target_Character.GetCurrentDrawnWeapon()) || %this.GetCurrentDrawnWeapon())
+						{
+							%currentAICommandSequencer = %this.GetAICommandSequencer();
+							%currentAICommandSequencer.Abort();
+							%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+							%currentAICommandSequencer.Cmd_Engage(%this.target_Character);
+							%currentAICommandSequencer.Mod_CanUseVehicle();
+							%currentAICommandSequencer.Mod_CanUse50Cal();
+							%currentAICommandSequencer.Mod_CanUseCover("1");
+							%currentAICommandSequencer.Mod_Shoot("1", "1");
+							%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+							%currentAICommandSequencer.Wait_Indefinite();
+							%currentAICommandSequencer.end();
+							%currentAICommandSequencer.execute();
+						}
+						
+						else
+							if (!%this.GetCurrentDrawnWeapon())
+							{
+								%currentAICommandSequencer = %this.GetAICommandSequencer();
+								%currentAICommandSequencer.Abort();
+								%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+								%currentAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+								%currentAICommandSequencer.Mod_CanUseVehicle();
+								%currentAICommandSequencer.Wait_Indefinite();
+								%currentAICommandSequencer.end();
+								%currentAICommandSequencer.execute();
+							}
+					}
+			}
+		}
+		
+		else
+		{
+			if ((%this.Is_Of_The_Emergency_Class() && !%this.RecognizesTony()) || %this.Is_Of_The_Enemy_Class())
+			{
+				if (%this.GetCurrentDrawnWeapon())
+					%this.SetAsTargetableByTheMainCharacter();
+				
+				%this.GetVehicleID().SetSirenEnabled("1");
+				%currentAICommandSequencer = %this.GetAICommandSequencer();
+				%currentAICommandSequencer.Abort();
+				%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+				%currentAICommandSequencer.Cmd_Engage(FindObject("MainCharacter"));
+				%currentAICommandSequencer.Mod_CanUseVehicle();
+				%currentAICommandSequencer.Mod_CanUse50Cal();
+				%currentAICommandSequencer.Mod_CanUseCover("1");
+				%currentAICommandSequencer.Mod_Shoot("1", "1");
+				%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+				%currentAICommandSequencer.Wait_Indefinite();
+				%currentAICommandSequencer.end();
+				%currentAICommandSequencer.execute();
+			}
+			
+			else
+			{
+				%this.GetVehicleID().SetSirenEnabled("0");
+				%currentAICommandSequencer = %this.GetAICommandSequencer();
+				%currentAICommandSequencer.Abort();
+				%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+				%currentAICommandSequencer.Cmd_FleeFromObject(FindObject("MainCharacter"), "1", "2357");
+				%currentAICommandSequencer.Mod_CanUseVehicle();
+				%currentAICommandSequencer.Wait_Indefinite();
+				%currentAICommandSequencer.end();
+				%currentAICommandSequencer.execute();
+			}
+		}
+	}
+	
+	switch(%switchingConstraint)
+	{
+		case 57:
+		
+			%targetCharacter = %this.thieving_Character;
+			%theyAreDeadAndGone = !%targetCharacter.IsCharacterInCar() && !%targetCharacter.IsCharacterSeatedInVehicle();
+			
+			if ((%theyAreDeadAndGone && !%targetCharacter.IsCharacterInDangerousVehicleState()) || !FindObject(%targetCharacter))
+			{
+				%this.get_Back_To_Your_Vehicle = 67;
+				%stealBackYourVehicle = %this.GetAICommandSequencer();
+				%stealBackYourVehicle.Abort();
+				%stealBackYourVehicle.Begin("Steal_Back_Your_Vehicle");
+				%stealBackYourVehicle.Cmd_EnterVehicle(%this.GetLastVehicleID(), "0");
+				%stealBackYourVehicle.Wait_Completion(-1.0);
+				%stealBackYourVehicle.end();
+				%stealBackYourVehicle.execute();
+			}
+		
+		case 67:
+		
+			for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+			{
+				%targetCharacter = $gCharacterSet.GetObject(%iterations);
+				%youAreBeingRobbed = !%this.IsCharacterInCar() && !%this.IsCharacterInDangerousVehicleState() && !%this.IsCharacterSeatedInVehicle();
+				%theyMuggedYou = %targetCharacter.IsCharacterInCar() && %targetCharacter.IsCharacterSeatedInVehicle() && 
+								 !%targetCharacter.IsCharacterInDangerousVehicleState() && (%targetCharacter.GetVehicleID() == %ejectedVehicle);
+				
+				if (%theyMuggedYou && %youAreBeingRobbed)
+				{
+					%this.get_Back_To_Your_Vehicle = 57;
+					%this.thieving_Character = %targetCharacter;
+					%stealBackYourVehicle = %this.GetAICommandSequencer();
+					%stealBackYourVehicle.Abort();
+					%stealBackYourVehicle.Begin("Steal_Back_Your_Vehicle");
+					%stealBackYourVehicle.Cmd_Engage(%targetCharacter);
+					%stealBackYourVehicle.Wait_Indefinite();
+					%stealBackYourVehicle.end();
+					%stealBackYourVehicle.execute();
+					
+					break;
+				}
+			}
+	}
+	
+	return;
+}
+
+function CharacterObject::Chainsaw_Pull_Cord(%this)
+{
+	%currentWeapon = %this.GetCurrentDrawnWeapon();
+	%inOpenWorld = !%this.IsCharacterInBoat() && !%this.IsCharacterInCar() && !%this.IsCharacterInDangerousVehicleState() && !%this.IsCharacterSeatedInVehicle();
+		
+	if ((%currentWeapon != %this.lastWeapon) && %this.stxbkjpcfjp("WeaponTemplateChainsaw") && %inOpenWorld)
+		%this.Schedule("67", "RequestAnimation", "Chainsaw_Pull_Cord", "67");
+		
+	%this.lastWeapon = %currentWeapon;
+	
+	return;
+}
+
+function CharacterObject::Extended_Dialogues(%this)
+{
+	if (%this.GetCurrentDrawnWeapon() || (%this.AlertStatus $= "Attacking") || %this.IsSniping())
+	{
+		%currentSample = Randomised_Samples(0);
+		
+		if (%this.HasSample(%currentSample))
+			%this.RequestVocal(%currentSample, "normal_vocal");
+	}
+
+	else
+		if (%this.AlertStatus $= "Panicking")
+		{
+			%currentSample = Randomised_Samples(2);
+			
+			if (%this.HasSample(%currentSample))
+				%this.RequestVocal(%currentSample, "normal_vocal");
+		}
+	
+	return;
+}
+
+function CharacterObject::Attackers_Tracker(%this)
+{
+	if (%this.HEALTH && (%this.GetCurrentDrawnWeapon() || (%this.AlertStatus $= "Attacking") || %this.IsSniping()))
+		for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+		{
+			%targetCharacter = $gCharacterSet.GetObject(%iterations);
+
+			if (%targetCharacter.IsMainCharacter() || (%this == %targetCharacter))
+				continue;
+				
+			else
+			{
+				%tonyAndHisGoons = %this.IsMainCharacter() || %this.Is_Of_The_Hench_Man_Class();
+				%illegalCopCanFuckYouOver = ($ScarfaceEX_DisableCivilianCops $= "0") && %targetCharacter.Is_Of_The_Emergency_Class() &&
+											!%this.Is_Of_The_Emergency_Class() && (!%tonyAndHisGoons || (!%targetCharacter.RecognizesTony() && %tonyAndHisGoons));
+
+				if ((%targetCharacter.collision_With_Another_Driver != 57) && %illegalCopCanFuckYouOver)
+				{
+					if (%tonyAndHisGoons)
+						%targetCharacter.SetAsTargetableByTheMainCharacter();
+					
+					if (!%targetCharacter.GetCurrentDrawnWeapon())
+						%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+					
+					%targetCharacter.collision_With_Another_Driver = 57;
+					%targetCharacter.GetVehicleID().SetSirenEnabled("1");
+					%targetCharacter.target_Character = %this;
+					%targetCharacter.target_Vehicle = %this.GetVehicleID();
+					%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+					%targetAICommandSequencer.Abort();
+					%targetAICommandSequencer.Begin("Fuck_You");
+					%targetAICommandSequencer.Cmd_Engage(%this);
+					%targetAICommandSequencer.Mod_CanUseVehicle();
+					%targetAICommandSequencer.Mod_Shoot("1", "1");
+					%targetAICommandSequencer.Mod_CanUse50Cal();
+					%targetAICommandSequencer.Mod_CanUseCover("1");
+					%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+					%targetAICommandSequencer.Wait_Indefinite();
+					%targetAICommandSequencer.end();
+					%targetAICommandSequencer.execute();
+					
+					break;
+				}
+					
+				else
+				{
+					if ((%targetCharacter.hanging_Out_With_Antonio_Raimundo_Montana == 57) && !%this.IsMainCharacter() && %this.Is_Of_The_Enemy_Class())
+					{
+						if (!%targetCharacter.GetCurrentDrawnWeapon())
+							%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+						
+						%targetCharacter.hanging_Out_With_Antonio_Raimundo_Montana = 47;
+						%targetCharacter.target_Character = %this;
+						%targetCharacter.target_Vehicle = %this.GetVehicleID();
+						%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+						%targetAICommandSequencer.Abort();
+						%targetAICommandSequencer.Begin("Fuck_You");
+						%targetAICommandSequencer.Cmd_Engage(%this);
+						%targetAICommandSequencer.Mod_CanUseVehicle();
+						%targetAICommandSequencer.Mod_Shoot("1", "1");
+						%targetAICommandSequencer.Mod_CanUse50Cal();
+						%targetAICommandSequencer.Mod_CanUseCover("1");
+						%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+						%targetAICommandSequencer.Wait_Indefinite();
+						%targetAICommandSequencer.end();
+						%targetAICommandSequencer.execute();
+						
+						break;
+					}
+
+					else
+					{
+						%isAllowedToKill = !%targetCharacter.target_Character.HEALTH && %targetCharacter.GetCurrentDrawnWeapon() && 
+										   (%targetCharacter.Is_Of_The_Civilian_Class() || %targetCharacter.is_Escaping) &&
+										   (%targetCharacter != $civilianMuggersAggressor) && (%targetCharacter != $civilianMuggersTarget) &&
+										   (%targetCharacter != $massShooterAggressor) && (%targetCharacter != $massShooterTarget);
+
+						if ((%targetCharacter.collision_With_Another_Driver != 57) && %isAllowedToKill)
+						{
+							if (%tonyAndHisGoons)
+								%targetCharacter.SetAsTargetableByTheMainCharacter();
+							
+							if (!%targetCharacter.GetCurrentDrawnWeapon())
+								%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+							
+							%targetCharacter.collision_With_Another_Driver = 57;
+							%targetCharacter.target_Character = %this;
+							%targetCharacter.target_Vehicle = %this.GetVehicleID();
+							%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+							%targetAICommandSequencer.Abort();
+							%targetAICommandSequencer.Begin("Fuck_You");
+							%targetAICommandSequencer.Cmd_Engage(%this);
+							%targetAICommandSequencer.Mod_CanUseVehicle();
+							%targetAICommandSequencer.Mod_Shoot("1", "1");
+							%targetAICommandSequencer.Mod_CanUse50Cal();
+							%targetAICommandSequencer.Mod_CanUseCover("1");
+							%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+							%targetAICommandSequencer.Wait_Indefinite();
+							%targetAICommandSequencer.end();
+							%targetAICommandSequencer.execute();
+							
+							break;
+						}
+					}
+				}
+			}
+		}
+
+	return;
+}
+
+function CharacterObject::SetAsTargetableByTheMainCharacter(%this)
+{
+	%this.SetDamageableByMainCharacter("1");
+	
+	for (%iterations = 0; %iterations < $TargetSet.GetCount(); %iterations++)
+		if ($TargetSet.GetObject(%iterations) == %this)
+			return;
+			
+	$TargetSet.Add(%this);
+}
+
+function Character_Object_Extended()
 {
 	for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
 	{
-		%currentCharacterObject = $gCharacterSet.GetObject(%iterations);
-		%currentWeapon = %currentCharacterObject.GetCurrentDrawnWeapon();
-		%inOpenWorld = !%currentCharacterObject.IsCharacterInBoat() && !%currentCharacterObject.IsCharacterInCar() && 
-					   !%currentCharacterObject.IsCharacterInDangerousVehicleState() && !%currentCharacterObject.IsCharacterSeatedInVehicle();
+		%currentCharacter = $gCharacterSet.GetObject(%iterations);
 		
-		if ((%currentWeapon != %currentCharacterObject.lastWeapon) && %currentCharacterObject.stxbkjpcfjp("WeaponTemplateChainsaw") && %inOpenWorld)
-			%currentCharacterObject.Schedule("67", "RequestAnimation", "Chainsaw_Pull_Cord", "67");
+		if ($ScarfaceEX_NoChainsawReloads $= "0")
+			%currentCharacter.Chainsaw_Pull_Cord();
+
+		if (($ScarfaceEX_DisableExtendedDialogues $= "0") && !%currentCharacter.GetAnimationRequestID() && !%currentCharacter.IsMainCharacter())
+			if (%currentCharacter.GetRemainingVocalMs() == -1)
+				%currentCharacter.Extended_Dialogues();
+			
+		%currentCharacter.Ejected_Vehicle_Tracker();
+		%currentCharacter.Colliding_Vehicle_Tracker();
+		%currentCharacter.Refill_My_Ammo();
+		%currentCharacter.Hanging_Out();
+		%currentCharacter.Attackers_Tracker();
+	}
+	
+	return;
+}
+
+function CharacterObject::Is_Of_The_Emergency_Class(%this)
+{
+	%templateName = %this.GetCharacterTemplateName();
+	%characterIsOfTheEmergencyClass = (%templateName $= "CharTemp_Bullet_Proof") || (%templateName $= "CharTemp_CGuard01") ||
+									  (%templateName $= "CharTemp_CGuard02") || (%templateName $= "CharTemp_Dea_Undercover") ||
+									  (%templateName $= "CharTemp_Dea_Uniform01") || (%templateName $= "CharTemp_Dea_Uniform02") ||
+									  (%templateName $= "CharTemp_Miami_Cop01") || (%templateName $= "CharTemp_Miami_Cop02") ||
+									  (%templateName $= "CharTemp_Miami_Cop03") || (%templateName $= "CharTemp_Miami_Cop04") ||
+									  (%templateName $= "CharTemp_Miami_Cop05") || (%templateName $= "CharTemp_Miami_Cop06") ||
+									  (%templateName $= "CharTemp_Island_Cop01") || (%templateName $= "CharTemp_Island_Cop02") ||
+									  (%templateName $= "CharTemp_Swat01") || (%templateName $= "CharTemp_Swat02") || (%templateName $= "CharTemp_Vice_Black") ||
+									  (%templateName $= "CharTemp_Vice_White");
+	
+	return %characterIsOfTheEmergencyClass && !%this.IsMainCharacter();
+}
+
+function CharacterObject::Is_Of_The_Enemy_Class(%this)
+{
+	%class = %this.GetClass();
+	%characterIsOfTheEnemyClass = %this.IsEnemyOfTony() || (%class $= "DwStreetDealer") || (%class $= "DwSmallSupplier");
+	
+	return %characterIsOfTheEnemyClass && !%this.IsMainCharacter() && (%this != FindObject("Fighter1")) && (%this != FindObject("Fighter2"));
+}
+
+function CharacterObject::Is_Of_The_Hench_Man_Class(%this)
+{
+	%class = %this.GetClass();
+	%characterIsOfTheHenchMenClass = (%class $= "DWHenchman") || (%class $= "DwHenchman") || (%class $= "dwhenchman") || (%class $= "Henchman") ||
+									 (%this.hanging_Out_With_Antonio_Raimundo_Montana > 0);
+	
+	return %characterIsOfTheHenchMenClass && !%this.IsMainCharacter();
+}
+
+function CharacterObject::Is_Of_The_Civilian_Class(%this)
+{
+	%class = %this.GetClass();
+	%notAFighter = (%this != FindObject("Fighter1")) && (%this != FindObject("Fighter2"));
+	%characterIsOfTheCivilianClass = (!%this.Is_Of_The_Hench_Man_Class() && !%this.Is_Of_The_Enemy_Class() && !%this.Is_Of_The_Emergency_Class()) &&
+									 ((%class $= "Civilian") || (%class $= "civilian") || (%class $= "AmbientActivityCharacter") ||
+									 (%class $= "ambientactivitycharacter"));
+									 
+	return %characterIsOfTheCivilianClass && !%this.IsMainCharacter() && !(%this.is_Escaping > 0) && %notAFighter;
+}
+
+function CharacterObject::Colliding_Vehicle_Tracker(%this)
+{
+	%currentVehicle = %this.GetVehicleID();
+	
+	if (%this.collision_With_Another_Driver != 57)
+	{
+		%this.collision_With_Another_Driver = %currentVehicle.collision_With_Another_Vehicle;
+		%currentVehicle.collision_With_Another_Vehicle = -1;
+	}
+	
+	switch(%this.collision_With_Another_Driver)
+	{
+		case 57:
 		
-		%currentCharacterObject.lastWeapon = %currentWeapon;
+			if (!%this.IsMainCharacter() && !%this.GetCurrentDrawnWeapon() && %this.target_Character.GetCurrentDrawnWeapon())
+			{
+				if (%this.target_Character.IsMainCharacter() || %this.target_Character.Is_Of_The_Hench_Man_Class())
+					%this.SetAsTargetableByTheMainCharacter();
+				
+				%this.SwitchToWeaponType(Randomised_Weapon_Template());
+			}
+			
+			else
+				if (!FindObject(%this.target_Character) || !%this.target_Character.HEALTH)
+				{
+					%this.get_Back_To_Your_Vehicle = 57;
+					%this.collision_With_Another_Driver = -1;
+					%this.target_Character = "";
+					%this.target_Vehicle = "";
+				}
+		
+		case 67:
+		
+			if ($ScarfaceEX_DisableCollidingVehicleTracking !$= "0")
+				return;
+			
+			for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+			{
+				%targetCharacter = $gCharacterSet.GetObject(%iterations);
+				%targetVehicle = %targetCharacter.GetVehicleID();
+				
+				if (%targetCharacter.collision_With_Another_Driver != 57)
+				{
+					%targetCharacter.collision_With_Another_Driver = %targetVehicle.collision_With_Another_Vehicle;
+					%targetVehicle.collision_With_Another_Vehicle = -1;
+				}
+				
+				%collisionValid = (%targetCharacter.collision_With_Another_Driver == 67) && (%targetVehicle != %currentVehicle);
+
+				if (%collisionValid && (VectorDistance(%currentVehicle.Position, %targetVehicle.Position) <= 12.357) && (stxidgjogdl("2357", "7531") > 4944))
+				{
+					if (MGM_VisibilityIsRed() || MGM_VisibilityIsFucked() || IsMissionRunning() || MGM_GetMissionActive())
+					{
+						if (%this.IsMainCharacter())
+						{
+							%this.collision_With_Another_Driver = -1;
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.AlertStatus = "Panicking";
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								%targetAICommandSequencer.Abort();
+								%targetAICommandSequencer.Begin("Flee_From_Main_Character");
+								%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+								%targetAICommandSequencer.Mod_CanUseVehicle();
+								%targetAICommandSequencer.Wait_Indefinite();
+								%targetAICommandSequencer.end();
+								%targetAICommandSequencer.execute();
+							}
+							
+							else
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+							return;
+						}
+						
+						if (%this.Is_Of_The_Civilian_Class())
+						{
+							%this.collision_With_Another_Driver = 57;
+							%this.AlertStatus = "Panicking";
+							%this.target_Character = %targetCharacter;
+							%this.target_Vehicle = %targetVehicle;
+							%currentAICommandSequencer = %this.GetAICommandSequencer();
+							%currentAICommandSequencer.Abort();
+							%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+							%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+							%currentAICommandSequencer.Mod_CanUseVehicle();
+							%currentAICommandSequencer.Wait_Indefinite();
+							%currentAICommandSequencer.end();
+							%currentAICommandSequencer.execute();
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.AlertStatus = "Panicking";
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								%targetAICommandSequencer.Abort();
+								%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+								%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+								%targetAICommandSequencer.Mod_CanUseVehicle();
+								%targetAICommandSequencer.Wait_Indefinite();
+								%targetAICommandSequencer.end();
+								%targetAICommandSequencer.execute();
+							}
+							
+							else
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+							return;
+						}
+						
+						if (%this.Is_Of_The_Emergency_Class())
+						{
+							if (%targetCharacter.IsMainCharacter() || %targetCharacter.Is_Of_The_Emergency_Class() || %targetCharacter.Is_Of_The_Hench_Man_Class())
+							{
+								%this.collision_With_Another_Driver = -1;
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%this.collision_With_Another_Driver = -1;
+								
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.AlertStatus = "Panicking";
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								%targetAICommandSequencer.Abort();
+								%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+								%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+								%targetAICommandSequencer.Mod_CanUseVehicle();
+								%targetAICommandSequencer.Wait_Indefinite();
+								%targetAICommandSequencer.end();
+								%targetAICommandSequencer.execute();
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Enemy_Class())
+							{
+								%this.GetVehicleID().SetSirenEnabled("1");
+								%this.collision_With_Another_Driver = 57;
+								%this.target_Character = %targetCharacter;
+								%this.target_Vehicle = %targetVehicle;
+								%currentAICommandSequencer = %this.GetAICommandSequencer();
+								%currentAICommandSequencer.Abort();
+								%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+								%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+								%currentAICommandSequencer.Mod_CanUseVehicle();
+								%currentAICommandSequencer.Mod_CanUse50Cal();
+								%currentAICommandSequencer.Mod_CanUseCover("1");
+								%currentAICommandSequencer.Mod_Shoot("1", "1");
+								%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+								%currentAICommandSequencer.Wait_Indefinite();
+								%currentAICommandSequencer.end();
+								%currentAICommandSequencer.execute();
+								
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								
+								if (DBGetReputationLevel() < 4)
+								{
+									%targetAICommandSequencer.Abort();
+									%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+									%targetAICommandSequencer.Cmd_Engage(%this);
+									%targetAICommandSequencer.Mod_CanUseVehicle();
+									%targetAICommandSequencer.Mod_CanUse50Cal();
+									%targetAICommandSequencer.Mod_CanUseCover("1");
+									%targetAICommandSequencer.Mod_Shoot("1", "1");
+									%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+									%targetAICommandSequencer.Wait_Indefinite();
+									%targetAICommandSequencer.end();
+									%targetAICommandSequencer.execute();
+								}
+								
+								else
+								{
+									%targetAICommandSequencer.Abort();
+									%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+									%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+									%targetAICommandSequencer.Mod_CanUseVehicle();
+									%targetAICommandSequencer.Mod_Shoot("1");
+									%targetAICommandSequencer.Wait_Indefinite();
+									%targetAICommandSequencer.end();
+									%targetAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+						}
+						
+						if (%this.Is_Of_The_Enemy_Class())
+						{
+							if (%targetCharacter.IsMainCharacter() || %targetCharacter.Is_Of_The_Enemy_Class() || %targetCharacter.Is_Of_The_Hench_Man_Class())
+							{
+								%this.collision_With_Another_Driver = -1;
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.AlertStatus = "Panicking";
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								%targetAICommandSequencer.Abort();
+								%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+								%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+								%targetAICommandSequencer.Mod_CanUseVehicle();
+								%targetAICommandSequencer.Wait_Indefinite();
+								%targetAICommandSequencer.end();
+								%targetAICommandSequencer.execute();
+								
+								if (stxidgjogdl("2357", "7531") < 4944)
+								{
+									%this.collision_With_Another_Driver = 57;
+									%this.target_Character = %targetCharacter;
+									%this.target_Vehicle = %targetVehicle;
+									%currentAICommandSequencer = %this.GetAICommandSequencer();
+									%currentAICommandSequencer.Abort();
+									%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+									%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+									%currentAICommandSequencer.Mod_CanUseVehicle();
+									%currentAICommandSequencer.Mod_CanUse50Cal();
+									%currentAICommandSequencer.Mod_CanUseCover("1");
+									%currentAICommandSequencer.Mod_Shoot("1", "1");
+									%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+									%currentAICommandSequencer.Wait_Indefinite();
+									%currentAICommandSequencer.end();
+									%currentAICommandSequencer.execute();
+								}
+								
+								else
+									%this.collision_With_Another_Driver = -1;
+									
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Emergency_Class())
+							{
+								%targetCharacter.GetVehicleID().SetSirenEnabled("1");
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								%targetAICommandSequencer.Abort();
+								%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+								%targetAICommandSequencer.Cmd_Engage(%this);
+								%targetAICommandSequencer.Mod_CanUseVehicle();
+								%targetAICommandSequencer.Mod_CanUse50Cal();
+								%targetAICommandSequencer.Mod_CanUseCover("1");
+								%targetAICommandSequencer.Mod_Shoot("1", "1");
+								%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+								%targetAICommandSequencer.Wait_Indefinite();
+								%targetAICommandSequencer.end();
+								%targetAICommandSequencer.execute();
+								
+								%this.collision_With_Another_Driver = 57;
+								%this.target_Character = %targetCharacter;
+								%this.target_Vehicle = %targetVehicle;
+								%currentAICommandSequencer = %this.GetAICommandSequencer();
+								
+								if (stxidgjogdl("2357", "7531") < 4944)
+								{
+									%currentAICommandSequencer.Abort();
+									%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+									%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+									%currentAICommandSequencer.Mod_CanUseVehicle();
+									%currentAICommandSequencer.Mod_CanUse50Cal();
+									%currentAICommandSequencer.Mod_CanUseCover("1");
+									%currentAICommandSequencer.Mod_Shoot("1", "1");
+									%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+									%currentAICommandSequencer.Wait_Indefinite();
+									%currentAICommandSequencer.end();
+									%currentAICommandSequencer.execute();
+								}
+								
+								else
+								{
+									%currentAICommandSequencer.Abort();
+									%currentAICommandSequencer.Begin("Flee_From_Current_Character");
+									%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+									%currentAICommandSequencer.Mod_CanUseVehicle();
+									%currentAICommandSequencer.Mod_Shoot("1");
+									%currentAICommandSequencer.Wait_Indefinite();
+									%currentAICommandSequencer.end();
+									%currentAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+						}
+						
+						if (%this.Is_Of_The_Hench_Man_Class())
+						{
+							if (%targetCharacter.IsMainCharacter() || %targetCharacter.Is_Of_The_Hench_Man_Class() || %targetCharacter.Is_Of_The_Emergency_Class())
+							{
+								%this.collision_With_Another_Driver = -1;
+								
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.AlertStatus = "Panicking";
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								%targetAICommandSequencer.Abort();
+								%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+								%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+								%targetAICommandSequencer.Mod_CanUseVehicle();
+								%targetAICommandSequencer.Wait_Indefinite();
+								%targetAICommandSequencer.end();
+								%targetAICommandSequencer.execute();
+								
+								return;
+							}
+						}
+					}
+					
+					else
+					{
+						if (%this.IsMainCharacter() || %this.Is_Of_The_Hench_Man_Class())
+						{
+							%this.collision_With_Another_Driver = -1;
+							
+							if (%targetCharacter.Is_Of_The_Hench_Man_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								
+								if ((DBGetReputationLevel() >= 4) || (stxadlbimkj() > 5555) || (stxlahgjnip() > 5555))
+								{
+									if (stxidgjogdl("2357", "7531") < 3650)
+									{
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+										%targetAICommandSequencer.Cmd_Engage(%this);
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Mod_CanUse50Cal();
+										%targetAICommandSequencer.Mod_CanUseCover("1");
+										%targetAICommandSequencer.Mod_Shoot("1", "1");
+										%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+										
+										if (!%targetCharacter.GetCurrentDrawnWeapon() && (stxidgjogdl("2357", "7531") < 4944))
+										{
+											%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+											%targetCharacter.SetAsTargetableByTheMainCharacter();
+											
+											if (stxidgjogdl("2357", "7531") < 4944)
+												DBChangeCopHeat(960);
+												
+											else
+												DBChangeGangHeat(960);
+										}
+									}
+									
+									else
+									{
+										%targetCharacter.AlertStatus = "Panicking";
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+										%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+									}
+								}
+								
+								else
+								{
+									%targetAICommandSequencer.Abort();
+									%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+									%targetAICommandSequencer.Cmd_Engage(%this);
+									%targetAICommandSequencer.Mod_CanUseVehicle();
+									%targetAICommandSequencer.Mod_CanUse50Cal();
+									%targetAICommandSequencer.Mod_CanUseCover("1");
+									%targetAICommandSequencer.Mod_Shoot("1", "1");
+									%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+									%targetAICommandSequencer.Wait_Indefinite();
+									%targetAICommandSequencer.end();
+									%targetAICommandSequencer.execute();
+									
+									if ((stxidgjogdl("2357", "7531") > 6237) && !%targetCharacter.GetCurrentDrawnWeapon() && (stxidgjogdl("2357", "7531") < 4944))
+									{
+										%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+										%targetCharacter.SetAsTargetableByTheMainCharacter();
+										
+										if (stxidgjogdl("2357", "7531") < 4944)
+											DBChangeCopHeat(960);
+											
+										else
+											DBChangeGangHeat(960);
+									}
+								}
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Emergency_Class() || %targetCharacter.Is_Of_The_Enemy_Class())
+							{
+								%targetCharacter.collision_With_Another_Driver = 57;
+								%targetCharacter.target_Character = %this;
+								%targetCharacter.target_Vehicle = %currentVehicle;
+								%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+								
+								if ((DBGetReputationLevel() < 4) || (stxadlbimkj() > 5555) || (stxlahgjnip() > 5555))
+								{
+									%targetCharacter.GetVehicleID().SetSirenEnabled("1");
+									%targetAICommandSequencer.Abort();
+									%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+									%targetAICommandSequencer.Cmd_Engage(%this);
+									%targetAICommandSequencer.Mod_CanUseVehicle();
+									%targetAICommandSequencer.Mod_CanUse50Cal();
+									%targetAICommandSequencer.Mod_CanUseCover("1");
+									%targetAICommandSequencer.Mod_Shoot("1", "1");
+									%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+									%targetAICommandSequencer.Wait_Indefinite();
+									%targetAICommandSequencer.end();
+									%targetAICommandSequencer.execute();
+									
+									if (!%targetCharacter.GetCurrentDrawnWeapon())
+									{
+										%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+										%targetCharacter.SetAsTargetableByTheMainCharacter();
+										
+										if (%targetCharacter.Is_Of_The_Emergency_Class())
+											DBChangeCopHeat(1920);
+											
+										if (%targetCharacter.Is_Of_The_Enemy_Class())
+											DBChangeGangHeat(1920);
+									}
+								}
+								
+								else
+								{
+									%targetAICommandSequencer.Abort();
+									%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+									%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+									%targetAICommandSequencer.Mod_CanUseVehicle();
+									%targetAICommandSequencer.Wait_Indefinite();
+									%targetAICommandSequencer.end();
+									%targetAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+						}
+						
+						if (%this.Is_Of_The_Civilian_Class())
+						{
+							if (%targetCharacter.IsMainCharacter() || %targetCharacter.Is_Of_The_Hench_Man_Class())
+							{
+								%this.collision_With_Another_Driver = 57;
+								%this.target_Character = %targetCharacter;
+								%this.target_Vehicle = %targetVehicle;
+								%currentAICommandSequencer = %this.GetAICommandSequencer();
+								
+								if ((DBGetReputationLevel() >= 4) || (stxadlbimkj() > 5555) || (stxlahgjnip() > 5555))
+								{
+									if (stxidgjogdl("2357", "7531") < 3650)
+									{
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+										%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Mod_CanUse50Cal();
+										%currentAICommandSequencer.Mod_CanUseCover("1");
+										%currentAICommandSequencer.Mod_Shoot("1", "1");
+										%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");		
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										if (!%this.GetCurrentDrawnWeapon() && (stxidgjogdl("2357", "7531") < 4944))
+										{
+											%this.SwitchToWeaponType(Randomised_Weapon_Template());
+											%this.SetAsTargetableByTheMainCharacter();
+											
+											if (stxidgjogdl("2357", "7531") < 4944)
+												DBChangeCopHeat(960);
+												
+											else
+												DBChangeGangHeat(960);
+										}
+									}
+									
+									else
+									{
+										%this.AlertStatus = "Panicking";
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+										%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+									}
+								}
+								
+								else
+								{
+									%currentAICommandSequencer.Abort();
+									%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+									%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+									%currentAICommandSequencer.Mod_CanUseVehicle();
+									%currentAICommandSequencer.Mod_CanUse50Cal();
+									%currentAICommandSequencer.Mod_CanUseCover("1");
+									%currentAICommandSequencer.Mod_Shoot("1", "1");
+									%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");		
+									%currentAICommandSequencer.Wait_Indefinite();
+									%currentAICommandSequencer.end();
+									%currentAICommandSequencer.execute();
+									
+									if ((stxidgjogdl("2357", "7531") > 6237) && !%this.GetCurrentDrawnWeapon() && (stxidgjogdl("2357", "7531") < 4944))
+									{
+										%this.SwitchToWeaponType(Randomised_Weapon_Template());
+										%this.SetAsTargetableByTheMainCharacter();
+										
+										if (stxidgjogdl("2357", "7531") < 4944)
+											DBChangeCopHeat(960);
+											
+										else
+											DBChangeGangHeat(960);
+									}
+								}
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%rangedRandomiser = stxidgjogdl("0", "4");
+								
+								switch(%rangedRandomiser)
+								{
+									case 0:
+									
+										%this.collision_With_Another_Driver = 57;
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+										%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Mod_CanUse50Cal();
+										%currentAICommandSequencer.Mod_CanUseCover("1");
+										%currentAICommandSequencer.Mod_Shoot("1", "1");
+										%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");		
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+										%targetAICommandSequencer.Cmd_Engage(%this);								
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Mod_CanUse50Cal();
+										%targetAICommandSequencer.Mod_CanUseCover("1");
+										%targetAICommandSequencer.Mod_Shoot("1", "1");
+										%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+										
+										if (!%this.GetCurrentDrawnWeapon())
+											%this.SwitchToWeaponType(Randomised_Weapon_Template());
+											
+										if (!%targetCharacter.GetCurrentDrawnWeapon())
+											%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+											
+									case 1:
+									
+										%this.collision_With_Another_Driver = 57;
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+										%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Mod_CanUse50Cal();
+										%currentAICommandSequencer.Mod_CanUseCover("1");
+										%currentAICommandSequencer.Mod_Shoot("1", "1");
+										%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");	
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										if (!%this.GetCurrentDrawnWeapon())
+											%this.SwitchToWeaponType(Randomised_Weapon_Template());
+											
+									case 2:
+									
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+										%targetAICommandSequencer.Cmd_Engage(%this);								
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Mod_CanUse50Cal();
+										%targetAICommandSequencer.Mod_CanUseCover("1");
+										%targetAICommandSequencer.Mod_Shoot("1", "1");
+										%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+											
+										if (!%targetCharacter.GetCurrentDrawnWeapon())
+											%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+											
+									case 3:
+									
+										%this.collision_With_Another_Driver = 57;
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+										%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Mod_CanUse50Cal();
+										%currentAICommandSequencer.Mod_CanUseCover("1");
+										%currentAICommandSequencer.Mod_Shoot("1", "1");
+										%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");	
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.AlertStatus = "Panicking";
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+										%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+										
+									case 4:
+									
+										%this.collision_With_Another_Driver = 57;
+										%this.AlertStatus = "Panicking";
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+										%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+										%targetAICommandSequencer.Cmd_Engage(%this);							
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Mod_CanUse50Cal();
+										%targetAICommandSequencer.Mod_CanUseCover("1");
+										%targetAICommandSequencer.Mod_Shoot("1", "1");
+										%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Emergency_Class() || %targetCharacter.Is_Of_The_Enemy_Class())
+							{
+								%rangedRandomiser = stxidgjogdl("0", "2");
+								
+								switch(%rangedRandomiser)
+								{
+									case 0:
+									
+										%this.collision_With_Another_Driver = 57;
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+										%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Mod_CanUse50Cal();
+										%currentAICommandSequencer.Mod_CanUseCover("1");
+										%currentAICommandSequencer.Mod_Shoot("1", "1");
+										%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");		
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										if (!%this.GetCurrentDrawnWeapon())
+											%this.SwitchToWeaponType(Randomised_Weapon_Template());
+											
+									case 1:
+										
+										%this.collision_With_Another_Driver = 57;
+										%this.AlertStatus = "Panicking";
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+										%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+									case 2:
+										
+										%this.collision_With_Another_Driver = 57;
+										%this.AlertStatus = "Panicking";
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+										%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										%targetCharacter.GetVehicleID().SetSirenEnabled("1");
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Engage_With_Current_Character");							
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Mod_CanUse50Cal();
+										%targetAICommandSequencer.Mod_CanUseCover("1");
+										%targetAICommandSequencer.Mod_Shoot("1", "1");
+										%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%targetAICommandSequencer.Cmd_Engage(%this);
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+						}
+						
+						if (%this.Is_Of_The_Emergency_Class() || %this.Is_Of_The_Enemy_Class())
+						{
+							%same = (%this.Is_Of_The_Emergency_Class() && %targetCharacter.Is_Of_The_Emergency_Class()) || (%this.Is_Of_The_Enemy_Class() && 
+									%targetCharacter.Is_Of_The_Enemy_Class());
+									
+							if (%same)
+							{
+								%this.collision_With_Another_Driver = -1;
+								
+								%targetCharacter.collision_With_Another_Driver = -1;
+								
+								return;
+							}
+							
+							if (%targetCharacter.IsMainCharacter() || %targetCharacter.Is_Of_The_Hench_Man_Class())
+							{
+								%this.collision_With_Another_Driver = 57;
+								%this.target_Character = %targetCharacter;
+								%this.target_Vehicle = %targetVehicle;
+								%currentAICommandSequencer = %this.GetAICommandSequencer();
+								%currentAICommandSequencer.Abort();
+								
+								if ((DBGetReputationLevel() < 4) || (stxadlbimkj() > 5555) || (stxlahgjnip() > 5555))
+								{
+									%this.GetVehicleID().SetSirenEnabled("1");
+									%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+									%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+									%currentAICommandSequencer.Mod_CanUseVehicle();
+									%currentAICommandSequencer.Mod_CanUse50Cal();
+									%currentAICommandSequencer.Mod_CanUseCover("1");
+									%currentAICommandSequencer.Mod_Shoot("1", "1");
+									%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");		
+									%currentAICommandSequencer.Wait_Indefinite();
+									%currentAICommandSequencer.end();
+									%currentAICommandSequencer.execute();
+									
+									if (!%this.GetCurrentDrawnWeapon())
+									{
+										%this.SwitchToWeaponType(Randomised_Weapon_Template());
+										%this.SetAsTargetableByTheMainCharacter();
+										
+										if (%this.Is_Of_The_Emergency_Class())
+											DBChangeCopHeat(1920);
+											
+										if (%this.Is_Of_The_Enemy_Class())
+											DBChangeGangHeat(1920);
+									}
+								}
+								
+								else
+								{
+									%currentAICommandSequencer.Begin("Flee_From_Target_Character");
+									%currentAICommandSequencer.Cmd_FleeFromObject(%targetCharacter, "1", "2357");
+									%currentAICommandSequencer.Mod_CanUseVehicle();
+									%currentAICommandSequencer.Wait_Indefinite();
+									%currentAICommandSequencer.end();
+									%currentAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+							
+							if (%targetCharacter.Is_Of_The_Civilian_Class())
+							{
+								%rangedRandomiser = stxidgjogdl("0", "2");
+								
+								switch(%rangedRandomiser)
+								{
+									case 0:
+									
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Engage_With_Current_Character");
+										%targetAICommandSequencer.Cmd_Engage(%this);								
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Mod_CanUse50Cal();
+										%targetAICommandSequencer.Mod_CanUseCover("1");
+										%targetAICommandSequencer.Mod_Shoot("1", "1");
+										%targetAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+										
+										if (!%targetCharacter.GetCurrentDrawnWeapon())
+											%targetCharacter.SwitchToWeaponType(Randomised_Weapon_Template());
+											
+									case 1:
+									
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.AlertStatus = "Panicking";
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+										%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+										
+									case 2:
+									
+										%this.collision_With_Another_Driver = 57;
+										%this.target_Character = %targetCharacter;
+										%this.target_Vehicle = %targetVehicle;
+										%currentAICommandSequencer = %this.GetAICommandSequencer();
+										%currentAICommandSequencer.Abort();
+										%currentAICommandSequencer.Begin("Engage_With_Target_Character");
+										%currentAICommandSequencer.Cmd_Engage(%targetCharacter);
+										%currentAICommandSequencer.Mod_CanUseVehicle();
+										%currentAICommandSequencer.Mod_CanUse50Cal();
+										%currentAICommandSequencer.Mod_CanUseCover("1");
+										%currentAICommandSequencer.Mod_Shoot("1", "1");
+										%currentAICommandSequencer.Mod_VehicleShootingAggression("0", "1");
+										%currentAICommandSequencer.Wait_Indefinite();
+										%currentAICommandSequencer.end();
+										%currentAICommandSequencer.execute();
+										
+										%targetCharacter.collision_With_Another_Driver = 57;
+										%targetCharacter.AlertStatus = "Panicking";
+										%targetCharacter.target_Character = %this;
+										%targetCharacter.target_Vehicle = %currentVehicle;
+										%targetAICommandSequencer = %targetCharacter.GetAICommandSequencer();
+										%targetAICommandSequencer.Abort();
+										%targetAICommandSequencer.Begin("Flee_From_Current_Character");
+										%targetAICommandSequencer.Cmd_FleeFromObject(%this, "1", "2357");
+										%targetAICommandSequencer.Mod_CanUseVehicle();
+										%targetAICommandSequencer.Wait_Indefinite();
+										%targetAICommandSequencer.end();
+										%targetAICommandSequencer.execute();
+								}
+								
+								return;
+							}
+						}
+					}
+				}
+			}
 	}
 	
 	return;
@@ -188,36 +2575,89 @@ function Chainsaw_Pull_Cord()
 
 function Vehicle_Collision_Tracker()
 {
-	for (%iterations = 0; %iterations < $GameGlobalVehicleSet.GetCount(); %iterations++)
+	for (%iterations = 0; %iterations < $GameCarSet.GetCount(); %iterations++)
 	{
-		%vehicleObject = $GameGlobalVehicleSet.GetObject(%iterations);
-		
-		if (%vehicleObject.isA("WheeledVehicleObject"))
-		{
-			%shouldTriggerNow = stxidgjogdl("2357", "7531") > 6237;
-			%currentVelocity = VectorMagnitude(%vehicleObject.GetVelocity());
-			%currentHealth = %vehicleObject.GetCurrentHealth();
-			%collisionDetected = (((%currentVelocity - %vehicleObject.lastVelocity) > 15) || ((%vehicleObject.lastVelocity - %currentVelocity) > 15)) &&
-								 (%vehicleObject.lastHealth > %currentHealth) && (%currentHealth > 0);
+		%vehicleObject = $GameCarSet.GetObject(%iterations);
+		%currentVelocity = VectorMagnitude(%vehicleObject.GetVelocity());
+		%currentHealth = %vehicleObject.GetCurrentHealth();
+		%velocityDelta = %currentVelocity - %vehicleObject.lastVelocity;
+		%velocityDelta_ = %vehicleObject.lastVelocity - %currentVelocity;
+		%healthDelta = (%vehicleObject.lastHealth > %currentHealth) && (%currentHealth > 0);
+		%collisionDetected = (%velocityDelta > 15 || %velocityDelta_ > 15) && %healthDelta;
+		%collisionWithAnotherVehicle = %healthDelta && (%velocityDelta > 0 || %velocityDelta_ > 0);
 
-			if (%collisionDetected && %shouldTriggerNow)
-				%vehicleObject.CallScriptOnCharacters("Vehicle_Collision_Ejection");
+		if (%collisionDetected && (stxidgjogdl("2357", "7531") > 6237))
+			%vehicleObject.CallScriptOnCharacters("Vehicle_Collision_Ejection");
+			
+		else
+		{
+			if (%collisionWithAnotherVehicle)
+			{
+				if (%velocityDelta > 4 || %velocityDelta_ > 4)
+					%vehicleObject.CallScriptOnCharacters("Vehicle_Collision_Damage");
 				
-			%vehicleObject.lastVelocity = %currentVelocity;
-			%vehicleObject.lastHealth = %currentHealth;
+				%vehicleObject.collision_With_Another_Vehicle = 67;
+				%vehicleObject.collision_Timer = GetGameTime();
+			}
+			
+			if (((GetGameTime() - %vehicleObject.collision_Timer) > 448) && (%vehicleObject.collision_With_Another_Vehicle == 67))
+				%vehicleObject.collision_With_Another_Vehicle = -1;
 		}
+			
+		%vehicleObject.lastVelocity = %currentVelocity;
+		%vehicleObject.lastHealth = %currentHealth;
 	}
 
 	return;
 }
 
+function CharacterObject::Vehicle_Collision_Damage(%this)
+{
+	if ((%this.HEALTH - 1) > 0)
+	{
+		%this.HEALTH = %this.HEALTH - 1;
+		%this.ApplyChanges();
+	}
+	
+	else
+	{
+		if (!%this.IsMainCharacter())
+			%this.SetAsTargetableByTheMainCharacter();
+			
+		%this.KillMe();
+	}
+	
+	return;
+}
+
 function CharacterObject::Vehicle_Collision_Ejection(%this)
 {
-	%this.BeKickedOutOfCar();
-	%this.ApplyDamage(67);
-	%this.RequestAnimation("Vehicle_Ejection", "0");
-	%this.InitializeCloseDoorTimer();
-	%this.get_Back_To_Your_Vehicle = 67;
+	%depletionRate = %this.MaxHealth * 0.12357;
+	
+	if ((%this.HEALTH - %depletionRate) > 0)
+	{
+		%this.HEALTH = %this.HEALTH - %depletionRate;
+		%this.ApplyChanges();
+	}
+	
+	else
+	{
+		if (!%this.IsMainCharacter())
+			%this.SetAsTargetableByTheMainCharacter();
+			
+		%this.KillMe();
+	}
+	
+	if (%this.HEALTH > 0)
+	{
+		%this.last_Crash_Location = %this.Position;
+		%this.BeKickedOutOfCar();
+		%this.RequestAnimation("Vehicle_Ejection", "0");
+		%this.InitializeCloseDoorTimer();
+
+		if (!%this.Is_Of_The_Hench_Man_Class())
+			%this.get_Back_To_Your_Vehicle = 67;
+	}
 	
 	return;
 }
@@ -227,11 +2667,8 @@ function CharacterObject::Get_Back_To_Your_Vehicle(%this)
 	if (%this.get_Back_To_Your_Vehicle != 67)
 		return;
 		
-	%this.get_Back_To_Your_Vehicle = -1;
 	%ejectedVehicle = %this.GetLastVehicleID();
-	%myVehicle = FindObject("MainCharacter").GetLastVehicleID();
-	%validConstraints = %ejectedVehicle.isA("WheeledVehicleObject") && !%this.IsMainCharacter() && !%ejectedVehicle.IsInWater() && !%ejectedVehicle.IsBurning() && 
-						!(%ejectedVehicle == %myVehicle);
+	%validConstraints = FindObject(%ejectedVehicle) && !%this.IsMainCharacter() && !%ejectedVehicle.IsInWater() && !%ejectedVehicle.IsBurning();
 	
 	if (%validConstraints)
 	{
@@ -353,7 +2790,7 @@ function CharacterObject::Grappling_Ricardo_State(%this)
 
 function CharacterObject::Vehicular_Weapon_Reload_State(%this, %constraint)
 {
-	if (%this.IsMainCharacter())
+	if (%this.IsMainCharacter() && ($ScarfaceEX_DisableRealisticVehicularReloads $= "0"))
 		switch$(%constraint)
 		{
 			case "Active":
@@ -647,7 +3084,10 @@ function Phone_Calls_Invalidity()
 	{
 		$phoneCallValidityTimer = GetGameTime();
 		$extendedMissionQuotesTimer = GetGameTime();
+		$massShooterTimer = GetGameTime();
 		$T01Timer = GetGameTime();
+		$hangingOutTimer = GetGameTime();
+		$civilianMuggersTimer = GetGameTime();
 		
 		if (HUD_IsMissionInAnyCrazyStates())
 		{
@@ -665,6 +3105,9 @@ function Phone_Calls_Invalidity()
 		$T01Timer = GetGameTime();
 		$phoneCallValidityTimer = GetGameTime();
 		$extendedMissionQuotesTimer = GetGameTime();
+		$massShooterTimer = GetGameTime();
+		$hangingOutTimer = GetGameTime();
+		$civilianMuggersTimer = GetGameTime();
 	}
 		
 	return;
@@ -746,6 +3189,28 @@ function CharacterObject::Reset_Health_Recovery(%this)
 		$lastX = FindObject("MainCharacter").VectorGetX();
 		$lastZ = FindObject("MainCharacter").VectorGetZ();
 	}
+	
+	return;
+}
+
+function CharacterObject::Drunk_States(%this)
+{
+	if (!%this.IsMainCharacter())
+		return;
+	
+	for (%iterations = 0; %iterations < $gCharacterSet.GetCount(); %iterations++)
+	{
+		%currentCharacter = $gCharacterSet.GetObject(%iterations);
+		
+		if (%currentCharacter.Is_Of_The_Enemy_Class() && !%currentCharacter.IsMainCharacter())
+		{
+			%this.RequestAnimation("", "0");
+			
+			return;
+		}
+	}
+	
+	%this.RequestAnimation("Drunk", "0");
 	
 	return;
 }
@@ -1001,6 +3466,18 @@ function Extended_Cutscenes(%condition)
 
 			Blackout("1", "0");
 			Schedule("1", "stxdfoahmdk", "MNIS_S01_4_Cops_Are_Here", "", "NIS");
+		
+		case "NIS_05_vice":
+		
+			HUD_SetGlobalSafeToActivate("0");
+			Schedule("12357", "GlobalSoundRequestMusic", "AncillaryMusic", "trav_03", "looping", "immediate", "10");
+			Schedule("12358", "HUD_SetGlobalSafeToActivate", "1");
+				
+		case "NIS_118_paying_off_the_vice":
+		
+			HUD_SetGlobalSafeToActivate("0");
+			Schedule("7532", "GlobalSoundRequestMusic", "AncillaryMusic", "trav_04", "looping", "immediate", "10");
+			Schedule("7533", "HUD_SetGlobalSafeToActivate", "1");
 	}
 	
 	return;
@@ -1008,7 +3485,7 @@ function Extended_Cutscenes(%condition)
 
 function Phone_Calls(%condition)
 {
-	if (($ScarfaceEX_DisableEverything !$= "0") || ($ScarfaceEX_DisableBriberyAndSupportPhoneCalls !$= "0"))
+	if (($ScarfaceEX_DisableEverything !$= "0") || ($ScarfaceEX_DisableEveryPhoneCalls !$= "0"))
 	{
 		Invalid_Package();
 		
@@ -1148,7 +3625,7 @@ function Phone_Calls(%condition)
 							%mcpDriver.spawnname = "mcp_Driver";
 							%mcpDriver.spawntemplate = "MCP_Driver";
 							%mcpDriver.usegangpriority = "1";
-							%mcpDriver.spawnweapon = "WeaponTemplateSniper";
+							%mcpDriver.spawnweapon = Randomised_Weapon_Template();
 							%mcpDriver.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpDriver.deleteWhenCulled = "1";
 							%mcpDriver.spawndistance = "67";
@@ -1163,7 +3640,7 @@ function Phone_Calls(%condition)
 							%mcpEnforcer.spawnname = "mcp_Enforcer";
 							%mcpEnforcer.spawntemplate = "MCP_Enforcer";
 							%mcpEnforcer.usegangpriority = "1";
-							%mcpEnforcer.spawnweapon = "WeaponTemplateMAC10Upgrade2";
+							%mcpEnforcer.spawnweapon = Randomised_Weapon_Template();
 							%mcpEnforcer.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpEnforcer.deleteWhenCulled = "1";
 							%mcpEnforcer.spawndistance = "67";
@@ -1180,7 +3657,7 @@ function Phone_Calls(%condition)
 							%mcpAssassin.spawnname = "mcp_Assassin";
 							%mcpAssassin.spawntemplate = "MCP_Assassin";
 							%mcpAssassin.usegangpriority = "1";
-							%mcpAssassin.spawnweapon = "WeaponTemplateUziUpgrade2";
+							%mcpAssassin.spawnweapon = Randomised_Weapon_Template();
 							%mcpAssassin.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpAssassin.deleteWhenCulled = "1";
 							%mcpAssassin.spawndistance = "67";
@@ -1195,7 +3672,7 @@ function Phone_Calls(%condition)
 							%mcpEnforcer.spawnname = "mcp_Enforcer";
 							%mcpEnforcer.spawntemplate = "MCP_Enforcer";
 							%mcpEnforcer.usegangpriority = "1";
-							%mcpEnforcer.spawnweapon = "WeaponTemplateDesertEagle";
+							%mcpEnforcer.spawnweapon = Randomised_Weapon_Template();
 							%mcpEnforcer.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpEnforcer.deleteWhenCulled = "1";
 							%mcpEnforcer.spawndistance = "67";
@@ -1212,7 +3689,7 @@ function Phone_Calls(%condition)
 							%mcpAssassin.spawnname = "mcp_Assassin";
 							%mcpAssassin.spawntemplate = "MCP_Assassin";
 							%mcpAssassin.usegangpriority = "1";
-							%mcpAssassin.spawnweapon = "WeaponTemplateM16Mortar";
+							%mcpAssassin.spawnweapon = Randomised_Weapon_Template();
 							%mcpAssassin.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpAssassin.deleteWhenCulled = "1";
 							%mcpAssassin.spawndistance = "67";
@@ -1227,7 +3704,7 @@ function Phone_Calls(%condition)
 							%mcpDriver.spawnname = "mcp_Driver";
 							%mcpDriver.spawntemplate = "MCP_Driver";
 							%mcpDriver.usegangpriority = "1";
-							%mcpDriver.spawnweapon = "WeaponTemplateAK47Upgrade2";
+							%mcpDriver.spawnweapon = Randomised_Weapon_Template();
 							%mcpDriver.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpDriver.deleteWhenCulled = "1";
 							%mcpDriver.spawndistance = "67";
@@ -1296,7 +3773,7 @@ function Phone_Calls(%condition)
 							%mcpAssassin.spawnname = "mcp_Assassin";
 							%mcpAssassin.spawntemplate = "MCP_Assassin";
 							%mcpAssassin.usegangpriority = "1";
-							%mcpAssassin.spawnweapon = "WeaponTemplateAK47Upgrade2";
+							%mcpAssassin.spawnweapon = Randomised_Weapon_Template();
 							%mcpAssassin.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpAssassin.deleteWhenCulled = "1";
 							%mcpAssassin.spawndistance = "67";
@@ -1333,7 +3810,7 @@ function Phone_Calls(%condition)
 							%mcpDriver.spawnname = "mcp_Driver";
 							%mcpDriver.spawntemplate = "MCP_Driver";
 							%mcpDriver.usegangpriority = "1";
-							%mcpDriver.spawnweapon = "WeaponTemplateM16Mortar";
+							%mcpDriver.spawnweapon = Randomised_Weapon_Template();
 							%mcpDriver.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpDriver.deleteWhenCulled = "1";
 							%mcpDriver.spawndistance = "67";
@@ -1370,7 +3847,7 @@ function Phone_Calls(%condition)
 							%mcpEnforcer.spawnname = "mcp_Enforcer";
 							%mcpEnforcer.spawntemplate = "MCP_Enforcer";
 							%mcpEnforcer.usegangpriority = "1";
-							%mcpEnforcer.spawnweapon = "WeaponTemplateDesertEagle";
+							%mcpEnforcer.spawnweapon = Randomised_Weapon_Template();
 							%mcpEnforcer.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%mcpEnforcer.deleteWhenCulled = "1";
 							%mcpEnforcer.spawndistance = "67";
@@ -1407,7 +3884,7 @@ function Phone_Calls(%condition)
 							%charTempDyingHenchman.spawnname = "char_Temp_Dying_Henchman";
 							%charTempDyingHenchman.spawntemplate = "CharTemp_Dying_Henchman";
 							%charTempDyingHenchman.usegangpriority = "1";
-							%charTempDyingHenchman.spawnweapon = "WeaponTemplateUziUpgrade3";
+							%charTempDyingHenchman.spawnweapon = Randomised_Weapon_Template();
 							%charTempDyingHenchman.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%charTempDyingHenchman.deleteWhenCulled = "1";
 							%charTempDyingHenchman.spawndistance = "67";
@@ -1444,7 +3921,7 @@ function Phone_Calls(%condition)
 							%charTempMHenchman05.spawnname = "char_Temp_M_Henchman_05";
 							%charTempMHenchman05.spawntemplate = "CharTemp_M_Henchman05";
 							%charTempMHenchman05.usegangpriority = "1";
-							%charTempMHenchman05.spawnweapon = "WeaponTemplateMAC10Upgrade3";
+							%charTempMHenchman05.spawnweapon = Randomised_Weapon_Template();
 							%charTempMHenchman05.cleanuppolicy = "ON_SPAWNER_DELETE";
 							%charTempMHenchman05.deleteWhenCulled = "1";
 							%charTempMHenchman05.spawndistance = "67";
@@ -2197,7 +4674,7 @@ function Phone_Calls_Validity()
 	%phoneCallsValidity = CVM_IsMainCharacterPackageLoaded() && (CallAnyNISGetCurrent() $= "") && !IsMainCharacterKilledOrFlaggedForOnKilled() && 
 						  !IsTeleporting() && !MGM_GetVisibilityPoints() && !MGM_VisibilityIsFucked() && !MGM_VisibilityIsRed() && !NISIsPlaying() && 
 						  !ScreenFxTransitionIsBlackedOut() && !TutorialManager_IsActive() && !HUD_IsMissionInAnyCrazyStates() && 
-						  (FindObject("MainCharacter").GetAnimationRequestID() > -1) && FindObject("MainCharacter").HEALTH;
+						  (FindObject("MainCharacter").GetAnimationRequestID() > 0) && FindObject("MainCharacter").HEALTH;
 
 	return %phoneCallsValidity;
 }
@@ -2286,10 +4763,8 @@ function T01_Narrator_Instructions(%condition)
 			GlobalSoundPlay("se_narrator", "objective_06");
 
 		case "objectives_07_11_12_13_18":
-		
-			%randomValue = stxidgjogdl("0", "4");
 			
-			switch(%randomValue)
+			switch(stxidgjogdl("0", "4"))
 			{
 				case 0:
 				
@@ -2316,21 +4791,17 @@ function T01_Narrator_Instructions(%condition)
 		
 			GlobalSoundPlay("se_narrator", "objective_08");
 
-			
 		case "objective_09":
 				
 			GlobalSoundPlay("se_narrator", "objective_09");
 
-			
 		case "objective_10":
 				
 			GlobalSoundPlay("se_narrator", "objective_10");
 			
 		case "objectives_14_15":
-		
-			%randomValue = stxidgjogdl("0", "1");
 			
-			switch(%randomValue)
+			switch(stxidgjogdl("0", "1"))
 			{
 				case 0:
 				
@@ -2413,9 +4884,7 @@ function T01_Narrator_Instructions(%condition)
 				return;
 			}
 			
-			%randomValue = stxidgjogdl("0", "2");
-			
-			switch(%randomValue)
+			switch(stxidgjogdl("0", "2"))
 			{
 				case 0:
 				
@@ -2477,9 +4946,7 @@ function Character_Switched(%condition)
 			
 		case "Miami_Package":
 		
-			%randomValue = stxidgjogdl("0", "19");
-			
-			if ((DBGetReputationLevel() > 4) && (%randomValue < 12))
+			if ((DBGetReputationLevel() > 4) && (stxidgjogdl("12357", "75321") < 43839))
 			{
 				HUD_SetGlobalSafeToActivate("0");
 				SetBlockingActionMap("1");
@@ -2487,7 +4954,7 @@ function Character_Switched(%condition)
 				Schedule("1235", "HUD_SetGlobalSafeToActivate", "1");
 				Schedule("1235", "SetBlockingActionMap", "0");
 				
-				switch(%randomValue)
+				switch(stxidgjogdl("0", "11"))
 				{
 					case 0:
 					
@@ -2543,9 +5010,7 @@ function Character_Switched(%condition)
 			
 			Character_Switched("Narrator_Quotes_Triggered");
 			
-			%randomValue = stxidgjogdl("0", "7");
-			
-			switch(%randomValue)
+			switch(stxidgjogdl("0", "7"))
 			{
 				case 0:
 				
@@ -2582,9 +5047,7 @@ function Character_Switched(%condition)
 			
 		case "Island_Package":
 		
-			%randomValue = stxidgjogdl("0", "2");
-			
-			if ((DBGetReputationLevel() > 4) && (%randomValue < 3))
+			if ((DBGetReputationLevel() > 4) && (stxidgjogdl("12357", "75321") < 43839))
 			{
 				HUD_SetGlobalSafeToActivate("0");
 				SetBlockingActionMap("1");
@@ -2592,7 +5055,7 @@ function Character_Switched(%condition)
 				Schedule("1235", "HUD_SetGlobalSafeToActivate", "1");
 				Schedule("1235", "SetBlockingActionMap", "0");
 				
-				switch(%randomValue)
+				switch(stxidgjogdl("0", "2"))
 				{
 					case 0:
 					
@@ -2609,12 +5072,10 @@ function Character_Switched(%condition)
 				
 				return;
 			}
-		
-			%randomValue = stxidgjogdl("0", "5");
 			
 			Character_Switched("Narrator_Quotes_Triggered");
 			
-			switch(%randomValue)
+			switch(stxidgjogdl("0", "5"))
 			{
 				case 0:
 				
@@ -2691,9 +5152,7 @@ function Invalid_Package()
 
 function Global_Sound_Music()
 {
-	%randomValue = stxidgjogdl("0", "4");
-	
-	switch(%randomValue)
+	switch(stxidgjogdl("0", "4"))
 	{
 		case 0:
 		
@@ -2715,6 +5174,553 @@ function Global_Sound_Music()
 		
 			GlobalSoundRequestMusic("StorehouseMusic", "mission_success", "nonlooping", "immediate", "10", "0");
 	}	
+	
+	return;
+}
+
+function Randomised_Vehicle_Template()
+{
+	switch(stxidgjogdl("0", "80"))
+	{
+		case 0:
+		
+			return "AlbatrossTemplate";
+			
+		case 1:
+		
+			return "AmbassadorTemplate";
+			
+		case 3:
+		
+			return "BacinariTemplate";
+			
+		case 4:
+		
+			return "BanditStTemplate";
+			
+		case 5:
+		
+			return "BodogStampedeTemplate";
+			
+		case 6:
+		
+			return "caballoTemplate";
+			
+		case 7:
+		
+			return "cabrioletTemplate";
+			
+		case 8:
+		
+			return "ColumbianMojaveTemplate";
+			
+		case 9:
+		
+			return "ColumbianShagVanTemplate";
+			
+		case 10:
+		
+			return "corfuTemplate";
+			
+		case 11:
+		
+			return "CubeVanTemplate";
+			
+		case 12:
+		
+			return "delivery_vanTemplate";
+			
+		case 13:
+		
+			return "DiazCaballoTemplate";
+			
+		case 14:
+		
+			return "DiazLightningTemplate";
+			
+		case 15:
+		
+			return "DiazShagVanTemplate";
+			
+		case 16:
+		
+			return "EpsilonTemplate";
+			
+		case 17:
+		
+			return "exotic_pumaTemplate";
+			
+		case 18:
+		
+			return "ExoticBanditSTTemplate";
+			
+		case 19:
+		
+			return "ExoticMacaroTemplate";
+			
+		case 20:
+		
+			return "ExoticMontereySharkTemplate";
+			
+		case 21:
+		
+			return "FelliniTemplate";
+			
+		case 22:
+		
+			return "GasparGsWohlabendTemplate";
+			
+		case 23:
+		
+			return "GasparSantaMonicaTemplate";
+			
+		case 24:
+		
+			return "GasparShagVanTemplate";
+			
+		case 25:
+		
+			return "Gpv_offroadTemplate";
+			
+		case 26:
+		
+			return "GsWohlabendTemplate";
+			
+		case 27:
+		
+			return "HippyVanPotheadTemplate";
+			
+		case 28:
+		
+			return "HippyVanTemplate";
+			
+		case 29:
+		
+			return "IGpv_offroadTemplate";
+			
+		case 30:
+		
+			return "IHippyVanPotheadTemplate";
+			
+		case 31:
+		
+			return "IJupiterTemplate";
+			
+		case 32:
+		
+			return "IMojaveTemplate";
+			
+		case 33:
+		
+			return "IQMConvertibleTemplate";
+			
+		case 34:
+		
+			return "ISedanTemplate";
+			
+		case 35:
+		
+			return "IStationWagonTemplate";
+			
+		case 36:
+		
+			return "ITruckGunTemplate";
+			
+		case 37:
+		
+			return "JupiterTemplate";
+			
+		case 38:
+		
+			return "konigN29Template";
+			
+		case 39:
+		
+			return "lakotaTemplate";
+			
+		case 40:
+		
+			return "LeDoreanTemplate";
+			
+		case 41:
+		
+			return "lightningTemplate";
+			
+		case 42:
+		
+			return "macaroTemplate";
+			
+		case 43:
+		
+			return "mercutioTemplate";
+			
+		case 44:
+		
+			return "MojaveTemplate";
+			
+		case 45:
+		
+			return "MontereySharkTemplate";
+			
+		case 46:
+		
+			return "MulletTemplate";
+			
+		case 47:
+		
+			return "NachoMacaroTemplate";
+			
+		case 48:
+		
+			return "NachoShagVanTemplate";
+			
+		case 49:
+		
+			return "Orient380Template";
+			
+		case 50:
+		
+			return "pantherTemplate";
+			
+		case 51:
+		
+			return "TBacinariTemplate";
+			
+		case 52:
+		
+			return "pumaTemplate";
+			
+		case 53:
+		
+			return "QMConvertibleTemplate";
+			
+		case 54:
+		
+			return "QMCreampuffTemplate";
+			
+		case 55:
+		
+			return "RattlerTemplate";
+			
+		case 56:
+		
+			return "RhinoGunTemplate";
+			
+		case 57:
+		
+			return "RhinoTemplate";
+			
+		case 58:
+		
+			return "SantaMonicaConvTemplate";
+			
+		case 59:
+		
+			return "SantaMonicaTemplate";
+			
+		case 60:
+		
+			return "SedanTemplate";
+			
+		case 61:
+		
+			return "ShagVanTemplate";
+			
+		case 62:
+		
+			return "StationWagonTemplate";
+			
+		case 63:
+		
+			return "TcaballoTemplate";
+			
+		case 64:
+		
+			return "TFelliniTemplate";
+			
+		case 65:
+		
+			return "TGpv_offroadTemplate";
+			
+		case 66:
+		
+			return "TGsWohlabendTemplate";
+			
+		case 67:
+		
+			return "TkonigN29Template";
+			
+		case 68:
+		
+			return "TlakotaTemplate";
+			
+		case 69:
+		
+			return "TlightningTemplate";
+			
+		case 70:
+		
+			return "TMojaveTemplate";
+			
+		case 71:
+		
+			return "TonyCaballoTemplate";
+			
+		case 72:
+		
+			return "TonyGsWohlabendTemplate";
+			
+		case 73:
+		
+			return "TonyLightningTemplate";
+			
+		case 74:
+		
+			return "TonyMacaroTemplate";
+			
+		case 75:
+		
+			return "TonyMojaveTemplate";
+			
+		case 76:
+		
+			return "TonySantaMonicaTemplate";
+			
+		case 77:
+		
+			return "TonyShagVanTemplate";
+			
+		case 78:
+		
+			return "TOrient380Template";
+			
+		case 79:
+		
+			return "TpantherTemplate";
+			
+		case 80:
+		
+			return "TruckGunTemplate";
+	}
+	
+	return;
+}
+
+function Randomised_Weapon_Template()
+{
+	switch(stxidgjogdl("0", "20"))
+	{
+		case 0:
+		
+			return "WeaponTemplateMAC10Upgrade3";
+			
+		case 1:
+		
+			return "WeaponTemplateMAC10Upgrade2";
+			
+		case 2:
+		
+			return "WeaponTemplateMAC10Upgrade";
+			
+		case 3:
+		
+			return "WeaponTemplateMAC10";
+			
+		case 4:
+		
+			return "WeaponTemplateUziUpgrade3";
+			
+		case 5:
+		
+			return "WeaponTemplateUziUpgrade2";
+			
+		case 6:
+		
+			return "WeaponTemplateUziUpgrade";
+			
+		case 7:
+		
+			return "WeaponTemplateUzi";
+			
+		case 8:
+		
+			return "WeaponTemplateM79";
+			
+		case 9:
+		
+			return "WeaponTemplateDesertEagle";
+			
+		case 10:
+		
+			return "WeaponTemplateSuper38";
+			
+		case 11:
+		
+			return "WeaponTemplateColt45Upgrade";
+			
+		case 12:
+		
+			return "WeaponTemplateColt45";
+			
+		case 13:
+		
+			return "WeaponTemplateSkullShotgun";
+			
+		case 14:
+		
+			return "WeaponTemplateShotgun";
+			
+		case 15:
+		
+			return "WeaponTemplateM16Mortar";
+			
+		case 16:
+		
+			return "WeaponTemplateM16Upgrade";
+			
+		case 17:
+		
+			return "WeaponTemplateM16";
+			
+		case 18:
+		
+			return "WeaponTemplateAK47Upgrade2";
+			
+		case 19:
+		
+			return "WeaponTemplateAK47Upgrade";
+			
+		case 20:
+		
+			return "WeaponTemplateAK47";
+	}
+	
+	return;
+}
+
+function Randomised_Samples(%alertStatus)
+{
+	switch(%alertStatus)
+	{
+		case 2:
+		
+			switch(stxidgjogdl("0", "9"))
+			{
+				case 0:
+				
+					return "avoid_00";
+					
+				case 1:
+				
+					return "bumped_00";
+					
+				case 2:
+				
+					return "combatattack_00";
+					
+				case 3:
+				
+					return "combatdefend_00";
+					
+				case 4:
+				
+					return "faceoff_00";
+					
+				case 5:
+				
+					return "harassed_00";
+					
+				case 6:
+				
+					return "ped_provoke_00";
+					
+				case 7:
+				
+					return "provoke_00";
+					
+				case 8:
+				
+					return "respect_00";
+					
+				case 9:
+				
+					return "subrespect_00";	
+			}
+		
+		case 1:
+		
+			switch(stxidgjogdl("0", "2"))
+			{
+				case 0:
+				
+					return "genfemale_00";
+					
+				case 1:
+				
+					return "genmale_00";
+					
+				case 2:
+				
+					return "recognise_00";
+			}
+		
+		case 0:
+		
+			switch(stxidgjogdl("0", "12"))
+			{
+				case 0:
+				
+					return "avoid_00";
+					
+				case 1:
+				
+					return "bumped_00";
+					
+				case 2:
+				
+					return "combatattack_00";
+					
+				case 3:
+				
+					return "combatdefend_00";
+					
+				case 4:
+				
+					return "dropyourweapon_00";
+					
+				case 5:
+				
+					return "faceoff_00";
+					
+				case 6:
+				
+					return "gunvisible_00";
+					
+				case 7:
+				
+					return "harassed_00";
+					
+				case 8:
+				
+					return "ped_provoke_00";
+					
+				case 9:
+				
+					return "provoke_00";
+					
+				case 10:
+				
+					return "respect_00";
+					
+				case 11:
+				
+					return "shotat_00";
+					
+				case 12:
+				
+					return "subrespect_00";
+			}
+	}
 	
 	return;
 }
